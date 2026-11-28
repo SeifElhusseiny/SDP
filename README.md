@@ -1,76 +1,81 @@
+<div align="center">
+
 # 🐾 PawKind Shelter System
 
-A Java animal-shelter management **web application**, built as a Software Design
-Patterns project. It supports adoption workflows, donations, events, volunteer
-management, communication and shelter reporting — all organized around classic
-object-oriented design patterns.
+**A Java + React animal-shelter management web application — built around classic design patterns**
 
-The UI is a **React single-page application** (HTML/CSS/JavaScript with Tailwind CSS).
-The backend is **plain Java** running on the JDK's built-in HTTP server
-(`com.sun.net.httpserver`) — the project downloads **no libraries at all** and the Java
-side compiles with a single `javac` command. Data is persisted as human-readable JSON
-files.
+Adoptions · Donations · Events · Volunteers · Communication · Impact reports
+
+![Java](https://img.shields.io/badge/Java-17+-e76f00?style=for-the-badge&logo=openjdk&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61dafb?style=for-the-badge&logo=react&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06b6d4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-7-646cff?style=for-the-badge&logo=vite&logoColor=white)
+![Backend](https://img.shields.io/badge/dependencies-zero-F97316?style=for-the-badge&logo=coffee&logoColor=white)
+
+[Quick start](#-getting-started) · [Screenshots](#-screenshots) · [Design patterns](#-design-patterns) · [API reference](#-rest-api-reference) · [Run guide](docs/RUN_STEPS.md)
+
+<img src="docs/screenshots/admin-dashboard.png" alt="PawKind admin dashboard" width="820"/>
+
+*A live look at the shelter: stat cards, the pending-adoption queue, upcoming events and donation charts.*
+
+</div>
+
+---
 
 > 🖥️ The original Java Swing desktop version is preserved forever on the
 > [`swing-version`](https://github.com/SeifElhusseiny/SDP/tree/swing-version) branch.
 
----
+## ✨ Highlights
 
-## Table of Contents
+- **Zero-dependency backend** — plain Java on the JDK's built-in HTTP server; compiles with a single `javac`, no Maven, no downloaded jars
+- **Modern SPA frontend** — React 19 + Tailwind CSS 4 "warm shelter" theme, served by the same Java server in production
+- **All the classics, working for real** — Singleton, Factory Method + DI, Strategy, Decorator, Observer and MVC (see the [pattern guide](#-design-patterns) with live demos of each)
+- **Four role dashboards** — Admin, Adopter, Donor, Volunteer, each with server-side authorization
+- **Human-readable persistence** — the whole database is six JSON files in `data/`
+- **~50 documented REST endpoints** — every form in the UI is generated from the backend's factory lists
 
-1. [Technologies](#technologies)
-2. [Overview](#overview)
-3. [Architecture](#architecture)
-4. [Design Patterns](#design-patterns)
-5. [User Roles & Screens](#user-roles--screens)
-6. [Features](#features)
-7. [REST API Reference](#rest-api-reference)
-8. [Getting Started](#getting-started)
-9. [Demo Accounts](#demo-accounts)
-10. [Data Files](#data-files)
-11. [Security](#security)
-12. [Project Structure](#project-structure)
-13. [Team Workflow & Git](#team-workflow--git)
-14. [Documentation](#documentation)
+## 🖼️ Screenshots
 
----
+| | |
+|---|---|
+| **Public landing page** with live available-pet gallery | **Admin dashboard** with charts and quick actions |
+| ![Landing page](docs/screenshots/landing.png) | ![Animals gallery](docs/screenshots/admin-animals.png) |
+| **Adopter — browse pets** with filters | **Adoption wizard** with live Decorator price preview |
+| ![Browse pets](docs/screenshots/adopter-browse.png) | ![Adoption wizard](docs/screenshots/adopter-wizard.png) |
+| **My requests** with status timeline and toast feedback | |
+| ![My requests](docs/screenshots/adopter-requests.png) | |
 
-## Technologies
+## 📋 Table of Contents
+
+1. [Technologies](#-technologies)
+2. [Architecture](#-architecture)
+3. [Design Patterns](#-design-patterns)
+4. [User Roles & Screens](#-user-roles--screens)
+5. [Features](#-features)
+6. [REST API Reference](#-rest-api-reference)
+7. [Getting Started](#-getting-started)
+8. [Demo Accounts](#-demo-accounts)
+9. [Data Files](#-data-files)
+10. [Security](#-security)
+11. [Project Structure](#-project-structure)
+12. [Team Workflow & Git](#-team-workflow--git)
+13. [Documentation](#-documentation)
+
+## 🧰 Technologies
 
 | Layer | Technology | Why |
 |---|---|---|
 | Backend | Java 17+ (JDK built-in `HttpServer`) | Zero dependencies, plain `javac`, fully transparent code |
-| API style | REST + JSON, cookie sessions | Simple, stateless frontend, works with `fetch` |
+| API style | REST + JSON, cookie sessions | Simple for `fetch()`, stateless frontend |
 | Frontend | React 19 + Vite 7 | Component model, instant dev server |
-| Styling | Tailwind CSS 4 | Utility classes, custom warm-shelter theme |
+| Styling | Tailwind CSS 4 | Utility classes + custom warm-shelter theme |
 | Routing (SPA) | React Router 7 | Role-guarded client-side routes |
 | Charts | Recharts | Dashboard and report visualisations |
-| Persistence | Hand-rolled JSON reader/writer (`shelter/database/Json.java`) | No JSON library needed; files stay readable |
+| Persistence | Hand-rolled JSON reader/writer (`shelter/database/Json.java`) | No JSON library; data files stay human-readable |
 
-## Overview
+## 🏛️ Architecture
 
-All data lives in JSON files under `data/`. The REST API is mounted under `/api/*`.
-In production the **same Java server** serves both the API and the built frontend, so
-one command runs the whole application on `http://localhost:8080`.
-
-**One request, end to end** — what happens when an adopter submits a request with
-add-ons in the wizard:
-
-```text
-1. React wizard calls  POST /api/adoptions  {"animalId":5, "addOns":["Vaccination"]}
-2. Router.java matches the route and fills {id} path params
-3. Ctx.java reads the JSON body, checks the session cookie → logged-in Adopter
-4. AdoptionService.create():
-     - validates the animal is Available
-     - DECORATOR: wraps BasicAdoption with each add-on factory
-     - ShelterModel.addAdoption() + JsonDatabase.save()   (persisted immediately)
-5. The enriched request (package description + cost) returns as JSON (HTTP 201)
-6. The frontend shows a success toast and refreshes "My requests"
-```
-
-## Architecture
-
-The system keeps a clean separation: the **model, patterns and services never import
+The system keeps a strict separation: the **model, patterns and services never import
 anything from the web layer**, so the same core could serve any kind of UI.
 
 ```text
@@ -100,77 +105,89 @@ anything from the web layer**, so the same core could serve any kind of UI.
 └────────────────────────────────────────────────────────────┘
 ```
 
-Every mutating service call saves to JSON immediately — there is no separate
-"save button"; refreshing or restarting never loses confirmed operations.
+Every mutating service call saves to JSON immediately — there is no "save button";
+refreshing or restarting never loses a confirmed operation.
 
-## Design Patterns
+**One request, end to end** — submitting an adoption request with add-ons:
 
-This is the heart of the project. Each pattern is listed with **where it lives** and
-**how to demonstrate it in the running app** (handy for a viva or grading session).
+```text
+1. React wizard calls  POST /api/adoptions  {"animalId":5, "addOns":["Vaccination"]}
+2. Router.java matches the route and fills the {id} path params
+3. Ctx.java reads the JSON body and checks the session cookie → logged-in Adopter
+4. AdoptionService.create():
+     - validates the animal is Available
+     - DECORATOR: wraps BasicAdoption with each selected add-on factory
+     - ShelterModel.addAdoption() + JsonDatabase.save()   (persisted immediately)
+5. The enriched request (package description + cost) returns as JSON (HTTP 201)
+6. The frontend shows a success toast and refreshes "My requests"
+```
 
-### 1. Singleton — `shelter/model/ShelterModel.java`, `shelter/database/JsonDatabase.java`
+## 🎨 Design Patterns
+
+The heart of the project. Each pattern lists **where it lives** and **how to
+demonstrate it in the running app** — handy for a viva or grading session.
+
+### 1 · Singleton — `shelter/model/ShelterModel.java`, `shelter/database/JsonDatabase.java`
 
 - Private constructor + `getInstance()`; the whole JVM shares one data store and one
-  file persistence object.
+  file-persistence object.
 - `ShelterModel` holds five `LinkedHashMap`s (users, animals, donations, events,
   adoptions) plus the five lookup tables and ID generators.
-- **Demo:** every part of the app sees the same data; data written by the API survives
-  a server restart because the same `JsonDatabase` instance wrote the files.
+- **Demo:** data written through the API survives a server restart — the same
+  `JsonDatabase` singleton wrote and reloads the files.
 
-### 2. Factory Method + Dependency Injection — `shelter/patterns/factory/`
+### 2 · Factory Method + Dependency Injection — `shelter/patterns/factory/`
 
 Four factory families, all built once in `Main.java` and **injected** (constructor
 parameters) into services, routes and the JSON loader:
 
 | Family | Abstract factory | Concrete factories | Used for |
 |---|---|---|---|
-| Users | `AbstractUserFactory` | `AdminUserFactory`, `AdopterUserFactory`, `DonorUserFactory`, `VolunteerUserFactory` | Signup, admin add-user, loading users from JSON |
-| Payments | `AbstractPaymentFactory` | `CashPaymentFactory`, `CardPaymentFactory`, `BankTransferPaymentFactory`, `ChequePaymentFactory` | The donation form and payment execution |
-| Notifications | `AbstractNotificationFactory` | `EmailNotificationFactory`, `SMSNotificationFactory`, `SocialMediaNotificationFactory` | Channel lists, sending, notification histories |
-| Adoption add-ons | `AbstractPackageAddonFactory` | `VaccinationAddonFactory`, `MicrochipAddonFactory`, `NeuteringAddonFactory`, `StarterKitAddonFactory` | The adoption wizard and package rebuilding |
+| Users | `AbstractUserFactory` | Admin / Adopter / Donor / Volunteer factories | Signup, admin add-user, loading users from JSON |
+| Payments | `AbstractPaymentFactory` | Cash / Card / Bank transfer / Cheque factories | Donation form and payment execution |
+| Notifications | `AbstractNotificationFactory` | Email / SMS / Social-media factories | Channel lists, sending, notification histories |
+| Adoption add-ons | `AbstractPackageAddonFactory` | Vaccination / Microchip / Neutering / Starter-kit factories | The adoption wizard and package rebuilding |
 
 - **Demo:** `GET /api/options` returns the channel / payment / add-on lists **from the
-  factory objects themselves** — the React forms (signup, donate, adoption wizard)
-  are literally generated from the factories.
+  factory objects themselves** — the React forms are literally generated from the
+  factories.
 - Public signup is restricted to the Adopter/Donor factories (`AuthenticationService`).
 
-### 3. Strategy — `shelter/patterns/strategy/`
+### 3 · Strategy — `shelter/patterns/strategy/`
 
 - **Payments:** interface `PaymentStrategy` (`getRequiredDetails`, `isValidDetail`,
   `pay`, `getReference`) with four interchangeable implementations. The donation form
   asks the chosen strategy which fields it needs (`GET /api/payment-details`) and
   validates each field through it — Cash needs nothing, Card demands a 16-digit
-  number, and the saved reference is masked (`Card ****1111`).
+  number, and the stored reference is masked (`Card ****1111`).
 - **Notifications:** interface `NotificationStrategy` (`send`) with Email / SMS /
-  Social-media implementations; `NotificationService` is the Context that can swap
+  Social-media implementations; `NotificationService` is the context that swaps
   strategies at runtime.
-- **Demo:** choose *Card* vs *Cash* in the donate form — the form fields and the
-  validation change per strategy.
+- **Demo:** pick *Card* vs *Cash* in the donate form — the form fields and validation
+  change per strategy.
 
-### 4. Decorator — `shelter/patterns/decorator/`
+### 4 · Decorator — `shelter/patterns/decorator/`
 
-- Component: `AdoptionPackage` (`getCost`, `getDescription`); Concrete component:
-  `BasicAdoption` (base fee **500 EGP**); Decorator: `PackageDecorator`; Concrete
-  decorators: `VaccinationDecorator`, `MicrochipDecorator`, `NeuteringDecorator`,
-  `StarterKitDecorator`.
+- Component: `AdoptionPackage` (`getCost`, `getDescription`) · Concrete component:
+  `BasicAdoption` (base fee **500 EGP**) · Decorator: `PackageDecorator` · Concrete
+  decorators: Vaccination, Microchip, Neutering, Starter kit.
 - `AdoptionService` wraps `BasicAdoption` with each selected add-on; `JsonDatabase`
   rebuilds the same chain from the saved add-on names on every load.
-- **Demo:** tick add-ons in the adoption wizard — the description and total update
-  live via `POST /api/adoptions/package-preview` (e.g. Basic + Vaccination = 800 EGP).
+- **Demo:** tick add-ons in the adoption wizard — description and total update live
+  via `POST /api/adoptions/package-preview` (e.g. Basic + Vaccination = **800 EGP**).
 
-### 5. Observer — `shelter/patterns/observer/`
+### 5 · Observer — `shelter/patterns/observer/`
 
 - `Subject` (`attach`, `detach`, `notifyObservers`) is implemented by `Event` and
   `Donation`; `Observer` (`update`) is implemented by every `User`.
-- When a donation arrives, the donor and all Admins are attached and notified. When an
-  event changes/cancels or a reminder is sent, every registered user is notified. Each
-  `User.update()` re-dispatches the message through the **Strategy** for each of their
-  preferred channels and archives it in per-channel history lists.
+- A new donation notifies the donor and all Admins; event changes, cancellations and
+  reminders notify every registered user. Each `User.update()` re-dispatches the
+  message through the **Strategy** for each preferred channel and archives it in
+  per-channel history lists.
 - **Demo:** approve an adoption request as Admin → log in as the adopter → the
-  approval appears in their 🔔 Notifications page under SMS/Social (whatever channels
-  they prefer).
+  approval appears in their 🔔 Notifications page (SMS / Social, whatever they prefer).
 
-### 6. MVC
+### 6 · MVC
 
 | Part | Where |
 |---|---|
@@ -178,13 +195,13 @@ parameters) into services, routes and the JSON loader:
 | **View** | `frontend/` — the React SPA (plus the JSON responses themselves) |
 | **Controller** | `shelter/web/` — routes translate HTTP requests into service calls |
 
-## User Roles & Screens
+## 👥 User Roles & Screens
 
 | Role | Route | Screens |
 |---|---|---|
 | Visitor | `/` , `/login`, `/signup` | Landing with live pet gallery · Login · Signup (Adopter/Donor + channel picker) |
-| **Admin** | `/admin` | Dashboard (stats, pending queue, charts) · Animals · Users · Adoptions · Donations · Events · Lookup tables · Communication · Reports |
-| **Adopter** | `/adopter` | Browse pets (filters + detail modal) · Adoption wizard (`/adopter/adopt/:id`) · My requests (status timeline) |
+| **Admin** | `/admin` | Dashboard · Animals · Users · Adoptions · Donations · Events · Lookup tables · Communication · Reports |
+| **Adopter** | `/adopter` | Browse pets (filters + detail modal) · Adoption wizard · My requests (status timeline) |
 | **Donor** | `/donor` | Donate (strategy-driven form) · My donations (history, receipts, tax statement) |
 | **Volunteer** | `/volunteer` | My events (assignments + registrations) · Animals & care · Hours & certificate |
 | Everyone (logged in) | `/profile`, `/notifications` | Profile + channel settings · Notification inbox grouped by channel |
@@ -193,63 +210,57 @@ The sidebar menu is generated per role; client routes are guarded by role
 (`RequireRole` in `frontend/src/App.jsx`) **and** every API endpoint re-checks the
 session server-side.
 
-## Features
+## 🌟 Features
 
 ### Authentication
 - Email + password login; session kept in an `HttpOnly` cookie (`SID`), 7-day expiry
-- Public signup creates **Adopter** and **Donor** only; passwords hashed (SHA-256,
-  constant-time comparison); duplicate emails rejected everywhere
-- Notification-channel multi-select at signup and in profile settings
+- Public signup creates **Adopter** and **Donor** only; duplicate emails rejected
+  everywhere; notification-channel multi-select at signup and in settings
 
 ### Admin
-- **Dashboard** — stat cards (animals, adopted, money donated, volunteer hours),
-  pending-adoption queue with quick approve/reject, upcoming events, donations-by-type chart
+- **Dashboard** — stat cards, pending-adoption queue with quick approve/reject,
+  upcoming events, donations-by-type chart
 - **Animals** — gallery with status/health badges, search, add/edit drawer, care-record
-  panel (item + quantity per date), delete blocked while adoption requests exist
-- **Users** — role tabs + search, add-user form driven by role factories (Volunteer
-  skill/availability, Adopter home type, optional password), guarded deletes (donation
-  records / adoption requests), volunteer hours + certificate generation
-- **Adoptions** — list with expandable Decorator package details and cost, approve
-  (Pending-only, animal must be Available) / reject / delete; the animal flips to
-  *Adopted* automatically
-- **Donations** — full history with receipts; new-donation modal on behalf of any
-  donor; the selected payment strategy renders its own fields; yearly tax statements
-- **Events** — create with category/skill/capacity; register users (ticket
-  `EVT{id}-U{userId}`); assign volunteers with skill-matched recommendations; mark
-  attendance; send reminders; cancel with notifications to all registered users
-- **Lookup tables** — add/edit/delete values for Species, Volunteer skills, Event
-  categories, Donation types, Care and resource types (duplicate-safe)
-- **Communication** — direct message (any channel), broadcast to a whole role (each
-  user on their preferred channels), broadcast to a channel's subscribers, custom
-  social post, and one-click posting of every available animal (`#AdoptDontShop`)
-- **Reports** — animals by status (pie), donations by type (bar), care quantities
-  (bar), attendance rate, adoption fees collected, volunteer totals
+  panel, delete blocked while adoption requests exist
+- **Users** — role tabs + search, add-user form driven by role factories, guarded
+  deletes, volunteer hours + certificate generation
+- **Adoptions** — expandable Decorator package details, approve (Pending-only, animal
+  must be Available) / reject / delete; the animal flips to *Adopted* automatically
+- **Donations** — history with receipts; new donation on behalf of any donor; the
+  selected payment strategy renders its own fields; yearly tax statements
+- **Events** — create; register users (ticket `EVT{id}-U{userId}`); assign volunteers
+  with skill-matched recommendations; attendance; reminders; cancellation with
+  notifications
+- **Lookup tables** — add/edit/delete values (duplicate-safe)
+- **Communication** — direct message (any channel), role broadcast, channel-subscriber
+  broadcast, custom social post, one-click posting of every available animal
+- **Reports** — animals by status (pie), donations by type (bar), care quantities,
+  attendance rate, adoption fees, volunteer totals
 
 ### Adopter
 - Browse + filter available pets, detail modal
 - Adoption wizard: pick add-ons → live package description + total (Decorator)
-- My requests with status timeline (Pending → Approved/Rejected) and package summary
-- Profile editing with channel selection; per-channel notification inbox
+- My requests with status timeline (Pending → Approved/Rejected)
+- Profile editing; per-channel notification inbox
 
 ### Donor
 - Donate money (payment-strategy form) or in-kind items (estimated value)
-- Automatic receipt; full donation history; yearly tax statement with money vs
-  in-kind totals
+- Automatic receipt; donation history; yearly tax statement with money vs in-kind totals
 
 ### Volunteer
 - Assigned events and tasks; register for open events (gets a ticket)
-- Record care/resources for any animal (admin can too)
-- Log hours; generate the volunteer certificate (requires > 0 logged hours)
+- Record care/resources for animals
+- Log hours; generate the volunteer certificate
 
-## REST API Reference
+## 🔌 REST API Reference
 
 Base URL: `http://localhost:8080/api` — all bodies and responses are JSON.
 Authentication: the `SID` cookie set by login. Errors always look like
 `{"error": "message"}`.
 
 **Status codes:** `400` invalid input · `401` not logged in / bad credentials ·
-`403` wrong role · `404` not found · `409` conflicts with current data (e.g. "already
-registered", "value already exists") · `500` unexpected server error.
+`403` wrong role · `404` not found · `409` conflicts with current data · `500`
+unexpected server error.
 
 ### Auth
 | Method & path | Access | Purpose |
@@ -270,7 +281,7 @@ registered", "value already exists") · `500` unexpected server error.
 | `GET /animals` | logged in | All animals |
 | `GET /animals/available` | **public** | Pets for the landing page / browse |
 | `GET /animals/{id}` | logged in | One animal |
-| `POST /animals` | admin | Add (`species` must exist in the lookup, age 0–40) |
+| `POST /animals` | admin | Add (species must exist in the lookup, age 0–40) |
 | `PUT /animals/{id}` | admin | Update (only provided fields change) |
 | `DELETE /animals/{id}` | admin | Delete (blocked if adoption requests exist) |
 | `POST /animals/{id}/care` | admin, volunteer | Record care `{item, quantity}` (1–1000) |
@@ -296,7 +307,7 @@ registered", "value already exists") · `500` unexpected server error.
 | `GET /donations` | admin | All donations (incl. donor name) |
 | `GET /donations/mine` | donor | Own history + total |
 | `GET /donations/{id}` | admin | One donation |
-| `POST /donations` | admin (any donor), donor (self) | Money: `{type:"Money", amount, paymentMethod, details[]}` · in-kind: `{type, amount}` — receipt + Observer notifications included in the response |
+| `POST /donations` | admin (any donor), donor (self) | Money: `{type:"Money", amount, paymentMethod, details[]}` · in-kind: `{type, amount}` — receipt + Observer notifications in the response |
 | `PUT /donations/{id}` | admin | Update amount/type (adjusts donor total) |
 | `DELETE /donations/{id}` | admin | Delete (reverses donor total) |
 | `GET /donations/{id}/receipt` | admin, owner | Receipt text |
@@ -306,7 +317,7 @@ registered", "value already exists") · `500` unexpected server error.
 ### Events
 | Method & path | Access | Purpose |
 |---|---|---|
-| `GET /events` · `GET /events/{id}` | logged in | List / detail (with registered & attended IDs, assignments) |
+| `GET /events` · `GET /events/{id}` | logged in | List / detail (registered & attended IDs, assignments) |
 | `GET /events/{id}/registrations` | admin | Registered users with tickets + attendance state |
 | `GET /events/{id}/recommended-volunteers` | admin | Skill-matched volunteers first, others second |
 | `POST /events` | admin | Create (capacity 1–10000, skill from lookup or "Any") |
@@ -347,7 +358,7 @@ registered", "value already exists") · `500` unexpected server error.
 | `POST /communication/posts` | admin | `{message}` custom social post + notify subscribers |
 | `POST /communication/available-animals` | admin | One public post per available animal |
 
-## Getting Started
+## 🚀 Getting Started
 
 > ⚡ **Step-by-step guide with troubleshooting:** [`docs/RUN_STEPS.md`](docs/RUN_STEPS.md)
 
@@ -371,8 +382,6 @@ Open **http://localhost:8080** — the Java server serves both the UI and the AP
 
 ### Frontend development mode (hot reload)
 
-Two terminals:
-
 ```bash
 java -cp out shelter.Main        # terminal 1 — API on :8080
 cd frontend && npm run dev       # terminal 2 — Vite dev server on :5173
@@ -381,7 +390,7 @@ cd frontend && npm run dev       # terminal 2 — Vite dev server on :5173
 Open http://localhost:5173 — `/api` requests are proxied to the Java server, so the
 session cookie and CORS are handled for you.
 
-## Demo Accounts
+## 🔑 Demo Accounts
 
 Seeded by `SampleData` only on the very first run (when `data/` does not exist yet).
 Afterwards everything loads from `data/users.json`.
@@ -395,14 +404,14 @@ Password for **all** demo accounts: **`demo1234`**
 | Volunteer | Moaz | `moaz@mail.com` |
 | Adopter | Patrick | `patrick@mail.com` |
 
-## Data Files
+## 💾 Data Files
 
 All files live in `data/` and are rewritten atomically after every successful
 operation.
 
 | File | Contents |
 |---|---|
-| `users.json` | Accounts: id, role, contact info, `passwordHash`, preferred channels, per-channel notification histories, role extras (`totalDonated` / `skill`+`availability`+`hoursWorked` / `homeType`) |
+| `users.json` | Accounts: id, role, contact info, `passwordHash`, preferred channels, per-channel notification histories, role extras |
 | `animals.json` | Animals with species, breed, age, health, shelter status, needs and full care records |
 | `donations.json` | Donations referencing donors by `donorId`, with amount, type, masked payment reference and date |
 | `events.json` | Events with capacity, required skill, registered/attended user IDs and volunteer assignments |
@@ -412,11 +421,11 @@ operation.
 **Backup / reset:**
 
 ```bash
-mv data data-backup      # back up; next start re-seeds fresh sample data
-rm -rf data && mv data-backup data   # restore later (server stopped)
+mv data data-backup                   # back up; next start re-seeds fresh sample data
+rm -rf data && mv data-backup data    # restore later (server stopped)
 ```
 
-## Security
+## 🔒 Security
 
 - Passwords stored only as SHA-256 hashes; comparison uses constant-time
   `MessageDigest.isEqual`; the plaintext `char[]` is wiped after use
@@ -425,13 +434,13 @@ rm -rf data && mv data-backup data   # restore later (server stopped)
   `SameSite=Lax` cookie — not readable from JavaScript
 - Authorization is enforced **server-side on every endpoint** (role + ownership
   checks), independent of the UI's route guards
+- CORS is only opened for the Vite dev server (`localhost:5173`); production is
+  same-origin
 - Known limitation (documented on purpose): the hash is **unsalted** — upgrading to a
   salted KDF (bcrypt/PBKDF2) would invalidate existing stored hashes and is left as
   future work
-- CORS is only opened for the Vite dev server (`localhost:5173`); production is
-  same-origin
 
-## Project Structure
+## 📁 Project Structure
 
 ```text
 shelter/
@@ -476,24 +485,33 @@ frontend/
                              volunteer/ (3)      shared/ (Profile, Notifications)
 
 data/                        JSON persistence (created on first run)
-docs/                        RUN_STEPS.md · implementation-plan.md · task document
+docs/                        RUN_STEPS.md · implementation-plan.md · screenshots/ · task document
 ```
 
-## Team Workflow & Git
+## 🤝 Team Workflow & Git
 
 | Branch | Contents |
 |---|---|
 | `main` | The current **web application** |
 | `swing-version` | Frozen archive of the original Java Swing desktop app |
 
-- Work on feature branches and open pull requests into `main` (as the team already does)
+- Work on feature branches and open pull requests into `main`
 - `frontend/node_modules/` and `frontend/dist/` are git-ignored — teammates run
   `npm install` + `npm run build` once locally
-- The backend still compiles with plain `javac`; no Maven/Gradle is required
+- The backend still compiles with plain `javac`; no Maven/Gradle required
 
-## Documentation
+## 📚 Documentation
 
 - [`docs/RUN_STEPS.md`](docs/RUN_STEPS.md) — quick-start run guide + troubleshooting table
-- [`docs/implementation-plan.md`](docs/implementation-plan.md) — historical checklist
-  of the Swing phase (superseded by this README)
+- [`docs/implementation-plan.md`](docs/implementation-plan.md) — historical checklist of the Swing phase
 - [`docs/Major Task SP 2026.docx`](docs/Major%20Task%20SP%202026.docx) — the course task description
+
+---
+
+<div align="center">
+
+**Built with ❤️ (and six design patterns) by the PawKind team**
+
+Singleton · Factory Method · Strategy · Decorator · Observer · MVC
+
+</div>
