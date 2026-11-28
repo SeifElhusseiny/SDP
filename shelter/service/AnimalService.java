@@ -52,6 +52,7 @@ public class AnimalService {
         if (!needs.isEmpty()) {
             animal.setNeeds(needs);
         }
+        animal.setIcon(ModelMaps.text(body, "icon"));
         model.addAnimal(animal);
         database.save(model);
         return ModelMaps.animalToMap(animal);
@@ -78,6 +79,9 @@ public class AnimalService {
         }
         if (body.containsKey("needs")) {
             animal.setNeeds(ModelMaps.text(body, "needs"));
+        }
+        if (body.containsKey("icon")) {
+            animal.setIcon(ModelMaps.text(body, "icon"));
         }
         if (body.containsKey("status")) {
             animal.setStatus(ServiceUtil.requireChoice(body, "status", Arrays.asList(Animal.STATUSES), "Status"));

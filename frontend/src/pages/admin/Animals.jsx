@@ -4,7 +4,10 @@ import { useToast } from "../../context/ToastContext";
 import { AnimalCard, speciesIcon } from "../../components/AnimalCard";
 import { Badge, Button, Card, Drawer, EmptyState, ErrorText, Input, Modal, Select, Spinner } from "../../components/ui";
 
-const EMPTY_FORM = { name: "", species: "Dog", breed: "", age: "", healthStatus: "Healthy", needs: "", status: "Available" };
+const EMPTY_FORM = { name: "", species: "Dog", breed: "", age: "", healthStatus: "Healthy", needs: "", status: "Available", icon: "" };
+
+// Curated avatars the admin can assign to an animal (stored per animal).
+const PET_EMOJIS = ["🐶", "🐱", "🐭", "🐹", "🐰", "🦊", "🐻", "🐼", "🐨", "🐯", "🦁", "🐮", "🐷", "🐸", "🐵", "🐔", "🐧", "🐦", "🦆", "🦉", "🐴", "🦄", "🐢", "🐠", "🐬", "🐾"];
 
 // Admin animal management: gallery, add/edit drawer, care records.
 export default function AdminAnimals() {
@@ -134,8 +137,35 @@ export default function AdminAnimals() {
         {drawer && (
           <form onSubmit={saveDrawer} className="space-y-4">
             <div className="flex items-center gap-3 rounded-xl bg-cream-100 p-3 text-3xl">
-              {speciesIcon(drawer.form.species)}
+              {drawer.form.icon || speciesIcon(drawer.form.species)}
               <span className="text-sm font-bold text-stone-500">Hello there!</span>
+            </div>
+            <div>
+              <label className="label">Avatar (optional)</label>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setDrawer({ ...drawer, form: { ...drawer.form, icon: "" } })}
+                  className={`h-9 w-9 rounded-xl text-lg ring-1 transition ${
+                    !drawer.form.icon ? "bg-brand-500 text-white ring-brand-600" : "bg-white ring-stone-300 hover:bg-cream-100"
+                  }`}
+                  title="No avatar (use the species icon)"
+                >
+                  ➖
+                </button>
+                {PET_EMOJIS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => setDrawer({ ...drawer, form: { ...drawer.form, icon: emoji } })}
+                    className={`h-9 w-9 rounded-xl text-lg ring-1 transition ${
+                      drawer.form.icon === emoji ? "bg-brand-500 ring-brand-600" : "bg-white ring-stone-300 hover:bg-cream-100"
+                    }`}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
             </div>
             <Input label="Name" value={drawer.form.name} onChange={(event) => setDrawer({ ...drawer, form: { ...drawer.form, name: event.target.value } })} required />
             <div className="grid grid-cols-2 gap-3">

@@ -16,6 +16,7 @@ public class Animal {
     private String healthStatus;
     private String status;
     private String needs = "None";
+    private String icon;
     private final List<CareRecord> careRecords = new ArrayList<>();
 
     public Animal(int id, String name, String species, String breed, int age, String healthStatus) {
@@ -38,6 +39,10 @@ public class Animal {
 
     public String getNeeds() { return needs; }
     public void setNeeds(String needs) { this.needs = needs; }
+
+    // Optional emoji avatar chosen by the admin; blank means "use the species icon".
+    public String getIcon() { return icon; }
+    public void setIcon(String icon) { this.icon = (icon == null || icon.isBlank()) ? null : icon.trim(); }
 
     // Tracks the resources and services this animal received.
     public void addCareRecord(CareRecord record) { careRecords.add(record); }

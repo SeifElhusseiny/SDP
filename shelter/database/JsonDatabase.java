@@ -148,6 +148,7 @@ public class JsonDatabase {
                     text(map, "breed"), number(map, "age"), text(map, "healthStatus"));
             animal.setStatus(text(map, "status"));
             animal.setNeeds(text(map, "needs"));
+            animal.setIcon(text(map, "icon"));
             for (Map<String, Object> record : mapList(map, "careRecords")) {
                 animal.addCareRecord(new CareRecord(text(record, "item"), number(record, "quantity"),
                         LocalDate.parse(text(record, "date"))));

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api/client";
-import { AnimalCard } from "../../components/AnimalCard";
+import { AnimalCard, animalIcon } from "../../components/AnimalCard";
 import { Badge, Button, Card, EmptyState, Modal, Select, Spinner } from "../../components/ui";
 
 // Browse available pets, with filters and a detail modal.
@@ -36,10 +36,14 @@ export default function AdopterBrowse() {
         </div>
         <div className="flex gap-2">
           <Select value={species} onChange={(event) => setSpecies(event.target.value)}>
-            {speciesOptions.map((option) => <option key={option}>{option === "All" ? "All species" : option}</option>)}
+            {speciesOptions.map((option) => (
+              <option key={option} value={option}>{option === "All" ? "All species" : option}</option>
+            ))}
           </Select>
           <Select value={health} onChange={(event) => setHealth(event.target.value)}>
-            {healthOptions.map((option) => <option key={option}>{option === "All" ? "Any health" : option}</option>)}
+            {healthOptions.map((option) => (
+              <option key={option} value={option}>{option === "All" ? "Any health" : option}</option>
+            ))}
           </Select>
         </div>
       </div>
@@ -66,7 +70,7 @@ export default function AdopterBrowse() {
       <Modal open={!!selected} onClose={() => setSelected(null)} title={selected?.name}>
         {selected && (
           <div className="space-y-3 text-sm">
-            <div className="flex justify-center rounded-xl bg-cream-100 py-8 text-6xl">{selected.species === "Dog" ? "🐶" : selected.species === "Cat" ? "🐱" : selected.species === "Rabbit" ? "🐰" : selected.species === "Bird" ? "🐦" : "🐾"}</div>
+            <div className="flex justify-center rounded-xl bg-cream-100 py-8 text-6xl">{animalIcon(selected)}</div>
             <div className="flex gap-2">
               <Badge value={selected.status} />
               <Badge value={selected.healthStatus} />

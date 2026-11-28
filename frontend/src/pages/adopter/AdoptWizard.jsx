@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { useToast } from "../../context/ToastContext";
-import { speciesIcon } from "../../components/AnimalCard";
+import { animalIcon } from "../../components/AnimalCard";
 import { Button, Card, ErrorText, Spinner } from "../../components/ui";
 
 // Adoption wizard (DECORATOR pattern): pick add-ons and watch the package
@@ -64,7 +64,7 @@ export default function AdoptWizard() {
         <div className="space-y-4">
           <Card className="flex items-center gap-4">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-cream-200 text-4xl">
-              {speciesIcon(animal.species)}
+              {animalIcon(animal)}
             </div>
             <div>
               <h2 className="text-lg font-extrabold">{animal.name}</h2>

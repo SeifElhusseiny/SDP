@@ -69,6 +69,7 @@ public final class ModelMaps {
         map.put("healthStatus", animal.getHealthStatus());
         map.put("status", animal.getStatus());
         map.put("needs", animal.getNeeds());
+        map.put("icon", animal.getIcon());
         List<Object> care = new ArrayList<>();
         for (CareRecord record : animal.getCareRecords()) {
             Map<String, Object> recordMap = new LinkedHashMap<>();
