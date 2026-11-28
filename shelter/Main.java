@@ -1,5 +1,9 @@
 package shelter;
 
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.List;
+
 import shelter.database.JsonDatabase;
 import shelter.model.SampleData;
 import shelter.model.ShelterModel;
@@ -22,18 +26,10 @@ import shelter.patterns.factory.user.AdminUserFactory;
 import shelter.patterns.factory.user.AdopterUserFactory;
 import shelter.patterns.factory.user.DonorUserFactory;
 import shelter.patterns.factory.user.VolunteerUserFactory;
-import shelter.view.SwingMainFrame;
-
-import javax.swing.SwingUtilities;
-import java.util.Arrays;
-import java.util.List;
-
-// for console-based interface
-// import shelter.controller.MainController;
-// import shelter.view.ConsoleView;
+import shelter.web.WebServer;
 
 public class Main {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
         ShelterModel model = ShelterModel.getInstance();
         JsonDatabase database = JsonDatabase.getInstance();
         List<AbstractNotificationFactory> notificationFactories = Arrays.asList(new EmailNotificationFactory(),
@@ -56,15 +52,8 @@ public class Main {
             System.out.println("Data loaded from: " + database.getFolderPath());
         }
 
-        // Uncomment the following line to run the console-based interface instead of the Swing GUI.
-        // new MainController(new ConsoleView(), userFactories, notificationFactories,
-        //         paymentFactories, addonFactories).run();
-        
-        SwingUtilities.invokeLater(() -> {
-            SwingMainFrame frame = new SwingMainFrame(model, database, userFactories,
-                    notificationFactories, paymentFactories, addonFactories);
-            frame.setVisible(true);
-        });
-
+        // Web application: REST API + built frontend on http://localhost:8080
+        WebServer.start(model, database, userFactories, notificationFactories,
+                paymentFactories, addonFactories);
     }
 }

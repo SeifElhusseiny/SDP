@@ -21,10 +21,10 @@ import shelter.model.LookupTable;
 import shelter.model.ShelterModel;
 import shelter.model.User;
 import shelter.model.Volunteer;
-import shelter.model.VolunteerAssignment;
 import shelter.patterns.factory.decorator.AbstractPackageAddonFactory;
 import shelter.patterns.factory.user.AbstractUserFactory;
-import shelter.patterns.observer.Observer;
+
+import static shelter.database.ModelMaps.*;
 
 // SINGLETON pattern: the one object that reads and writes the JSON files.
 // The files are created only once (the first time the program runs);
@@ -87,14 +87,7 @@ public class JsonDatabase {
 
         List<Object> donations = new ArrayList<>();
         for (Donation donation : model.getAllDonations()) {
-            Map<String, Object> map = new LinkedHashMap<>();
-            map.put("id", donation.getId());
-            map.put("donorId", donation.getDonor().getId());
-            map.put("type", donation.getType());
-            map.put("amount", donation.getAmount());
-            map.put("paymentMethod", donation.getPaymentMethod());
-            map.put("date", donation.getDate().toString());
-            donations.add(map);
+            donations.add(donationToMap(donation));
         }
         writeFile(DONATIONS, Json.write(donations));
 
@@ -106,13 +99,7 @@ public class JsonDatabase {
 
         List<Object> adoptions = new ArrayList<>();
         for (AdoptionRequest request : model.getAllAdoptions()) {
-            Map<String, Object> map = new LinkedHashMap<>();
-            map.put("id", request.getId());
-            map.put("adopterId", request.getAdopter().getId());
-            map.put("animalId", request.getAnimal().getId());
-            map.put("addOns", request.getAddOns());
-            map.put("status", request.getStatus());
-            adoptions.add(map);
+            adoptions.add(adoptionToMap(request));
         }
         writeFile(ADOPTIONS, Json.write(adoptions));
 
@@ -121,84 +108,6 @@ public class JsonDatabase {
             lookups.put(table.getName(), table.getAll());
         }
         writeFile(LOOKUPS, Json.write(lookups));
-    }
-
-    private Map<String, Object> userToMap(User user) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("id", user.getId());
-        map.put("role", user.getRole());
-        map.put("name", user.getName());
-        map.put("email", user.getEmail());
-        map.put("phone", user.getPhone());
-        map.put("passwordHash", user.getPasswordHash());
-        map.put("channels", user.getPreferredChannels());
-        map.put("emailNotifications", user.getEmailNotifications());
-        map.put("phoneNotifications", user.getPhoneNotifications());
-        map.put("socialMediaNotifications", user.getSocialMediaNotifications());
-        if (user instanceof Donor) {
-            map.put("totalDonated", ((Donor) user).getTotalDonated());
-        } else if (user instanceof Volunteer) {
-            Volunteer volunteer = (Volunteer) user;
-            map.put("skill", volunteer.getSkill());
-            map.put("availability", volunteer.getAvailability());
-            map.put("hoursWorked", volunteer.getHoursWorked());
-        } else if (user instanceof Adopter) {
-            map.put("homeType", ((Adopter) user).getHomeType());
-        }
-        return map;
-    }
-
-    private Map<String, Object> animalToMap(Animal animal) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("id", animal.getId());
-        map.put("name", animal.getName());
-        map.put("species", animal.getSpecies());
-        map.put("breed", animal.getBreed());
-        map.put("age", animal.getAge());
-        map.put("healthStatus", animal.getHealthStatus());
-        map.put("status", animal.getStatus());
-        map.put("needs", animal.getNeeds());
-        List<Object> care = new ArrayList<>();
-        for (CareRecord record : animal.getCareRecords()) {
-            Map<String, Object> recordMap = new LinkedHashMap<>();
-            recordMap.put("item", record.getItem());
-            recordMap.put("quantity", record.getQuantity());
-            recordMap.put("date", record.getDate().toString());
-            care.add(recordMap);
-        }
-        map.put("careRecords", care);
-        return map;
-    }
-
-    private Map<String, Object> eventToMap(Event event) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("id", event.getId());
-        map.put("title", event.getTitle());
-        map.put("category", event.getCategory());
-        map.put("date", event.getDate());
-        map.put("location", event.getLocation());
-        map.put("capacity", event.getCapacity());
-        map.put("requiredSkill", event.getRequiredSkill());
-        List<Object> registered = new ArrayList<>();
-        List<Object> attended = new ArrayList<>();
-        for (Observer observer : event.getRegisteredUsers()) {
-            User user = (User) observer;
-            registered.add(user.getId());
-            if (event.hasAttended(user)) {
-                attended.add(user.getId());
-            }
-        }
-        map.put("registeredUserIds", registered);
-        map.put("attendedUserIds", attended);
-        List<Object> assignments = new ArrayList<>();
-        for (VolunteerAssignment assignment : event.getAssignments()) {
-            Map<String, Object> assignmentMap = new LinkedHashMap<>();
-            assignmentMap.put("volunteerId", assignment.getVolunteer().getId());
-            assignmentMap.put("task", assignment.getTask());
-            assignments.add(assignmentMap);
-        }
-        map.put("assignments", assignments);
-        return map;
     }
 
     // ============================== LOAD ==============================
@@ -311,6 +220,7 @@ public class JsonDatabase {
     }
 
     // ============================== FILE HELPERS ==============================
+    // Value helpers (text/number/decimal/textList/mapList) live in ModelMaps.
 
     private void writeFile(String name, String content) {
         try {
@@ -340,37 +250,5 @@ public class JsonDatabase {
     private Map<String, Object> readMap(String name) {
         Object data = readFile(name);
         return data instanceof Map ? (Map<String, Object>) data : new LinkedHashMap<>();
-    }
-
-    // ============================== VALUE HELPERS ==============================
-
-    private String text(Map<String, Object> map, String key) {
-        Object value = map.get(key);
-        return value == null ? "" : value.toString();
-    }
-
-    private int number(Map<String, Object> map, String key) {
-        return ((Number) map.get(key)).intValue();
-    }
-
-    private double decimal(Map<String, Object> map, String key) {
-        return ((Number) map.get(key)).doubleValue();
-    }
-
-    private List<String> textList(Map<String, Object> map, String key) {
-        List<String> result = new ArrayList<>();
-        Object value = map.get(key);
-        if (value instanceof List) {
-            for (Object item : (List<?>) value) {
-                result.add(item.toString());
-            }
-        }
-        return result;
-    }
-
-    @SuppressWarnings("unchecked")
-    private List<Map<String, Object>> mapList(Map<String, Object> map, String key) {
-        Object value = map.get(key);
-        return value instanceof List ? (List<Map<String, Object>>) value : new ArrayList<>();
     }
 }

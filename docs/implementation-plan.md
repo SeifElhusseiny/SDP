@@ -1,5 +1,10 @@
 # Paws & Whiskers Shelter System
 
+> **Status: historical.** This plan described the Swing desktop phase. The project has
+> since migrated to a web application (React + JDK built-in HttpServer); the original
+> Swing implementation is preserved on the `swing-version` branch. See the README for
+> the current architecture.
+
 ## Swing UI implementation plan
 
 The application will follow this flow:
