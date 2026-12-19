@@ -115,9 +115,9 @@ to the feature that satisfies it and to the design pattern behind it.
 
 > *"Volunteers must never be able to delete animals or users — no matter what."*
 > **R21 (must):** server-side role enforcement on every sensitive operation, even if
-> a screen forgot to hide a button. → *AdminGuardProxy: every admin-only operation
-> checks the acting user's role before touching the real services, answering HTTP 403
-> otherwise.* **Pattern: Proxy.**
+> a screen forgot to hide a button. → *Admin-only routes check the role, and every
+> animal change goes through `ProtectiveAnimalProxy`, which checks the acting user's
+> role before touching the real animal, answering HTTP 403 otherwise.* **Pattern: Proxy.**
 
 > *"People make mistakes. If I delete or rename a list value by accident, let me undo
 > it."*
@@ -160,46 +160,43 @@ to the feature that satisfies it and to the design pattern behind it.
 
 | ID | Requirement (summary, client's words) | Priority | Implemented in | Pattern(s) |
 |---|---|---|---|---|
-| R1 | Multiple payment methods | must | Donate/Donations form (`/api/donations`) | Strategy, Factory |
+| R1 | Multiple payment methods | must | Donate/Donations form (`/api/donations`) | Strategy, Factory, **Adapter** |
 | R2 | Instant receipt | must | Receipt modal + `/api/donations/{id}/receipt` | — |
 | R3 | Yearly tax statement | should | Donor → Tax statement (`/api/donors/{id}/tax-statement`) | — |
 | R4 | Personal donation history + total | must | My donations (`/api/donations/mine`) | — |
 | R5 | In-kind donations with estimated value | should | Donation types lookup + in-kind flow | Factory (lookup) |
 | R6 | Donation notification to donor | should | Observer attach + notifications inbox | Observer, Strategy |
-| R7 | Live animal availability | must | `/api/animals/available`, badges | Iterator (filtered collection) |
+| R7 | Live animal availability | must | `/api/animals/available`, badges | **Iterator** (filtered collection) |
 | R8 | Live adoption price with extras | must | Adoption wizard preview (`/api/adoptions/package-preview`) | Decorator |
 | R9 | Online adoption application | must | Adoption wizard (`POST /api/adoptions`) | Factory (add-ons) |
-| R10 | Visible request status | must | My requests timeline (`/api/adoptions/mine`) | State |
-| R11 | Decision notification | should | `AdoptionRequest.approve/reject` + inbox | Observer, State |
-| R12 | Species/health filters that reset cleanly | should | Browse page filters | Iterator |
+| R10 | Visible request status | must | My requests timeline (`/api/adoptions/mine`) | **State** |
+| R11 | Decision notification | should | `AdoptionRequest.approve/reject` + inbox | Observer, State, **Template Method** (adoption process) |
+| R12 | Species/health filters that reset cleanly | should | Browse page filters (`?species=&health=`) | **Iterator** |
 | R13 | Animal detail view | must | Browse detail modal | — |
 | R14 | Assigned events + tasks | must | Volunteer home (`/api/events`) | Observer |
 | R15 | Self-registration + ticket | must | `POST /api/events/{id}/register` | Observer |
 | R16 | Skill-matched assignment | should | Recommended volunteers (`GET /api/events/{id}/recommended-volunteers`) | Iterator-ready |
 | R17 | Hours logging + total | must | Hours page (`POST /api/users/{id}/hours`) | — |
-| R18 | Volunteer certificate | nice | Certificate generator (`GET /api/users/{id}/certificate`) | Template Method* |
-| R19 | Care records per animal | must | Animals & care (`POST /api/animals/{id}/care`) | — |
+| R18 | Volunteer certificate | nice | Certificate generator (`GET /api/users/{id}/certificate`) | — |
+| R19 | Care records per animal | must | Animals & care (`POST /api/animals/{id}/care`) | **Template Method** (care process), Proxy |
 | R20 | Browser-based, role dashboards | must | Web app + sidebar menus | MVC, Singleton |
-| R21 | Server-side role enforcement | must | AdminGuardProxy on every admin operation | **Proxy** |
+| R21 | Server-side role enforcement | must | Route guards + `ProtectiveAnimalProxy` / `AnimalProxy` on animal operations | **Proxy** |
 | R22 | Undo/redo for list edits | should | Lookup Undo/Redo buttons + history endpoint | **Command** |
 | R23 | Editable reference tables | must | Lookup tables CRUD (`/api/lookups/**`) | Factory (regenerated dropdowns) |
 | R24 | Multi-channel communication | must | Communication page (`/api/communication/**`) | Strategy, Observer |
 | R25 | Social posting of available animals | should | `POST /api/communication/available-animals` | Strategy, Iterator |
-| R26 | Impact report (charts + text) | must | Reports page, `/api/reports`, `/api/reports/text` | **Template Method** |
+| R26 | Impact report (charts + text) | must | Reports page, `/api/reports`, `/api/reports/text` | Iterator |
 | R27 | Full event lifecycle | must | Events page + endpoints | Observer |
-| R28 | Durable persistence | must | JSON files, save-on-operation | Singleton, Façade |
+| R28 | Durable persistence | must | JSON files, save-on-operation; `ShelterFacade` boots everything | Singleton, **Façade** |
 
-\* The certificate is also produced through the same report-skeleton idea; its main
-grading role is feature completeness.
-
-**Pattern coverage from requirements:** State (`R10/R11`), Iterator (`R7/R12/R25`),
-Façade (the whole system behind one boot — `R20/R28`), Template Method (`R26`),
+**Pattern coverage from requirements:** State (`R10/R11`), Iterator (`R7/R12/R25/R26`),
+Façade (the whole system behind one boot — `R20/R28`), Template Method (`R11/R19`),
 Proxy (`R21`), Command (`R22`), Adapter (bank gateway behind `R1` — see note below).
 
 **Adapter note:** under `R1`, the bank-transfer method processes payments through an
 external legacy bank SDK (piaster amounts, numeric return codes) that the system
-cannot modify. The `BankGateway` adapter translates between our strategy and that
-SDK — so `R1`'s "bank transfer" option is the Adapter's demonstration case.
+cannot modify (`LegacyBankSystem`). The `LegacyBankAdapter` implements our
+`BankGateway` interface and translates between our strategy and that SDK — so `R1`'s "bank transfer" option is the Adapter's demonstration case.
 
 ---
 

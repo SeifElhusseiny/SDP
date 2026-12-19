@@ -29,7 +29,7 @@ Adoptions · Donations · Events · Volunteers · Communication · Impact report
 
 - **Zero-dependency backend** — plain Java on the JDK's built-in HTTP server; compiles with a single `javac`, no Maven, no downloaded jars
 - **Modern SPA frontend** — React 19 + Tailwind CSS 4 "warm shelter" theme, served by the same Java server in production
-- **All the classics, working for real** — Singleton, Factory Method + DI, Strategy, Decorator, Observer and MVC (see the [pattern guide](#-design-patterns) with live demos of each)
+- **13 design patterns, working for real** — Singleton, Factory Method + DI, Strategy, Decorator, Observer, MVC, State, Command, Adapter, Iterator, Façade, Template Method and Proxy (see the [pattern guide](#-design-patterns) with live demos of each)
 - **Four role dashboards** — Admin, Adopter, Donor, Volunteer, each with server-side authorization
 - **Human-readable persistence** — the whole database is six JSON files in `data/`
 - **~50 documented REST endpoints** — every form in the UI is generated from the backend's factory lists
@@ -138,7 +138,7 @@ demonstrate it in the running app** — handy for a viva or grading session.
 
 ### 2 · Factory Method + Dependency Injection — `shelter/patterns/factory/`
 
-Four factory families, all built once in `Main.java` and **injected** (constructor
+Four factory families, all built once in `ShelterFacade` and **injected** (constructor
 parameters) into services, routes and the JSON loader:
 
 | Family | Abstract factory | Concrete factories | Used for |
@@ -194,6 +194,80 @@ parameters) into services, routes and the JSON loader:
 | **Model** | `shelter/model/` (entities, `Validator`), `shelter/service/` (business operations), `shelter/database/` (persistence) |
 | **View** | `frontend/` — the React SPA (plus the JSON responses themselves) |
 | **Controller** | `shelter/web/` — routes translate HTTP requests into service calls |
+
+### 7 · State — `shelter/patterns/state/`
+
+- `AdoptionState` interface (`approve`, `reject`, `getName`) with `PendingState`,
+  `ApprovedState` and `RejectedState`. `AdoptionRequest` holds a state object and
+  delegates `approve()` / `reject()` to it — there is no `if (status.equals(...))`.
+- Only `PendingState` can move on; the final states refuse with a clear message.
+  `AdoptionStates.fromName()` rebuilds the right state when the JSON is loaded.
+- **Demo:** approve a request, then try to reject it → *"This request is already
+  Approved and cannot be rejected."* (HTTP 409).
+
+### 8 · Command — `shelter/patterns/command/`
+
+- `Command` interface (`execute`, `undo`, `getLabel`, `getTarget`) with
+  `AddLookupValueCommand`, `UpdateLookupValueCommand`, `DeleteLookupValueCommand`.
+- `CommandHistory` is the invoker: an undo stack and a redo stack (a new edit clears
+  redo). `LookupService` runs every lookup edit through it.
+- **Demo:** Admin → Lookup tables → add "Hamster" → **↩ Undo** removes it, **↪ Redo**
+  brings it back. Hovering a button shows what it will undo (`GET /api/lookups/history`).
+
+### 9 · Adapter — `shelter/patterns/adapter/`
+
+- **Adaptee:** `LegacyBankSystem` — an old bank SDK we "cannot change": amounts in
+  piasters, banks as short codes (`NBE`, `CIB`…), numeric result codes.
+- **Target:** `BankGateway` — what our code wants: bank name, account, amount in EGP.
+- **Adapter:** `LegacyBankAdapter` converts EGP → piasters and names → codes, and turns
+  result codes into readable errors. `BankTransferPayment` (a **Strategy**) pays through
+  the gateway; `BankTransferPaymentFactory` injects the adapter.
+- **Demo:** donate by *Bank transfer* → the confirmation shows a bank transaction id
+  (`TRX-NBE-700001`); account `0000000000` is refused with *"invalid account number"*.
+
+### 10 · Iterator — `shelter/patterns/iterator/`
+
+- Aggregate `AnimalCollection` / `ShelterAnimalCollection`
+  (`ShelterModel.getAnimalCollection()`); iterators `ShelterAnimalIterator` (all) and
+  `FilteredAnimalIterator` (only animals accepted by an `AnimalFilter`, e.g.
+  `available().and(bySpecies("Dog"))`).
+- Used by the available-animals API, the adopter Browse filters, the social-media
+  "post available animals" outreach and the animal report.
+- **Demo:** Adopter → Browse pets → choose *Cat* — the server returns only cats
+  (`GET /api/animals/available?species=Cat&health=All`).
+
+### 11 · Façade — `shelter/patterns/facade/ShelterFacade.java`
+
+- One entry point to the whole system: it creates the model and database singletons,
+  the four factory families and the eight services, and loads or seeds the data.
+- `Main` is three lines (`new ShelterFacade()`, `start()`, `WebServer.start(shelter)`),
+  and `WebServer` asks the façade for each service instead of wiring them itself.
+
+### 12 · Template Method — `shelter/patterns/template/`
+
+- **Adoption:** `AdoptionProcess.complete()` (final) runs check availability → verify
+  adopter → prepare animal → hand over → notify. `StandardAdoptionProcess` needs a
+  contact; `SpecialAdoptionProcess` (animals not *Healthy* or with special needs) needs
+  a phone number, records a final vet check-up and sends a follow-up message.
+  `PendingState.approve()` runs the process chosen by `AdoptionProcesses.forAnimal()`.
+- **Care:** `AnimalCareProcess.careFor()` (final) records the care, updates health
+  (medical care moves *Sick/Injured* → *Recovering*) and adds a tip from the species
+  subclass (`DogCareProcess`, `CatCareProcess`, `GeneralCareProcess`).
+- **Demo:** approve Rocky (special needs) → his care history gains a *Vet check-up* and
+  the adopter gets the follow-up message; record *Medicine* for a sick cat → it becomes
+  *Recovering* and the toast shows the cat tip.
+
+### 13 · Proxy — `shelter/patterns/proxy/`
+
+- Subject `AnimalOperations`, real subject `RealAnimalOperations`.
+- `ProtectiveAnimalProxy` (**protection proxy**): anyone may view, admins and
+  volunteers may record care, only admins may change details — otherwise HTTP 403.
+- `AnimalProxy` (**virtual proxy**): created with just an ID and looks the animal up
+  only when first used, so a refused call never touches the data.
+- `AnimalService` edits and records care through
+  `new ProtectiveAnimalProxy(new AnimalProxy(id, …), currentUser)`.
+- **Demo:** as a Donor, `POST /api/animals/1/care` → *"Access denied: only admins and
+  volunteers can record care."*
 
 ## 👥 User Roles & Screens
 
@@ -279,12 +353,12 @@ unexpected server error.
 | Method & path | Access | Purpose |
 |---|---|---|
 | `GET /animals` | logged in | All animals |
-| `GET /animals/available` | **public** | Pets for the landing page / browse |
+| `GET /animals/available` | **public** | Pets for the landing page / browse; optional `?species=&health=` filters (Iterator) |
 | `GET /animals/{id}` | logged in | One animal |
 | `POST /animals` | admin | Add (species must exist in the lookup, age 0–40) |
-| `PUT /animals/{id}` | admin | Update (only provided fields change) |
+| `PUT /animals/{id}` | admin | Update (only provided fields change; through the Proxy) |
 | `DELETE /animals/{id}` | admin | Delete (blocked if adoption requests exist) |
-| `POST /animals/{id}/care` | admin, volunteer | Record care `{item, quantity}` (1–1000) |
+| `POST /animals/{id}/care` | admin, volunteer | Record care `{item, quantity}` (1–1000); Proxy checks the role, Template Method returns a `message` |
 | `GET /animals/{id}/care` | logged in | Care history |
 
 ### Users
@@ -347,6 +421,8 @@ unexpected server error.
 | `POST /lookups/{table}/values` | admin | `{value}` add (duplicate-safe) |
 | `PUT /lookups/{table}/values/{index}` | admin | `{value}` update (0-based index) |
 | `DELETE /lookups/{table}/values/{index}` | admin | Remove value |
+| `GET /lookups/history` | admin | Undo/redo availability and labels (Command) |
+| `POST /lookups/undo` · `POST /lookups/redo` | admin | Undo / redo the latest lookup edit (Command) |
 
 ### Reports & Communication
 | Method & path | Access | Purpose |
@@ -444,7 +520,7 @@ rm -rf data && mv data-backup data    # restore later (server stopped)
 
 ```text
 shelter/
-  Main.java                 Entry point: builds the factory lists, loads data, starts the web server
+  Main.java                 Entry point: starts the ShelterFacade, then the web server
   model/                    Entities (User hierarchy, Animal, Donation, Event, AdoptionRequest,
                             LookupTable, CareRecord, VolunteerAssignment), SampleData, Validator
   database/
@@ -470,6 +546,13 @@ shelter/
                               3 channels, NotificationService (context), SocialMediaNotification
     decorator/                AdoptionPackage, BasicAdoption, PackageDecorator + 4 decorators
     observer/                 Observer + Subject interfaces
+    state/                    AdoptionState + Pending / Approved / Rejected states
+    command/                  Command, CommandHistory + add / update / delete lookup commands
+    adapter/                  BankGateway, LegacyBankAdapter, LegacyBankSystem
+    iterator/                 AnimalCollection, AnimalIterator, filtered iterator, AnimalFilter
+    facade/                   ShelterFacade (one entry point to the whole system)
+    template/                 AdoptionProcess (standard/special), AnimalCareProcess (dog/cat/general)
+    proxy/                    AnimalOperations, RealAnimalOperations, AnimalProxy, ProtectiveAnimalProxy
 
 frontend/
   index.html  vite.config.js  package.json
@@ -510,8 +593,9 @@ docs/                        RUN_STEPS.md · implementation-plan.md · screensho
 
 <div align="center">
 
-**Built with ❤️ (and six design patterns) by the PawKind team**
+**Built with ❤️ (and thirteen design patterns) by the PawKind team**
 
-Singleton · Factory Method · Strategy · Decorator · Observer · MVC
+Singleton · Factory Method · Strategy · Decorator · Observer · MVC ·
+State · Command · Adapter · Iterator · Façade · Template Method · Proxy
 
 </div>
