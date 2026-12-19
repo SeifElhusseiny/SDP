@@ -12,32 +12,11 @@ import java.nio.file.Files;
 import java.util.List;
 import java.util.concurrent.Executors;
 
-import shelter.database.JsonDatabase;
-import shelter.model.ShelterModel;
-import shelter.patterns.factory.decorator.AbstractPackageAddonFactory;
-import shelter.patterns.factory.strategy.AbstractNotificationFactory;
-import shelter.patterns.factory.strategy.AbstractPaymentFactory;
-import shelter.patterns.factory.user.AbstractUserFactory;
-import shelter.service.AdoptionService;
-import shelter.service.AnimalService;
-import shelter.service.CommunicationService;
-import shelter.service.DonationService;
-import shelter.service.EventService;
-import shelter.service.LookupService;
-import shelter.service.ReportService;
-import shelter.service.UserService;
-import shelter.web.AdoptionRoutes;
-import shelter.web.AnimalRoutes;
-import shelter.web.AuthRoutes;
-import shelter.web.CommunicationRoutes;
-import shelter.web.DonationRoutes;
-import shelter.web.EventRoutes;
-import shelter.web.LookupRoutes;
-import shelter.web.ReportRoutes;
-import shelter.web.UserRoutes;
+import shelter.patterns.facade.ShelterFacade;
 
-// The web application: starts the JDK's built-in HTTP server, wires the
-// services, registers the REST API routes and serves the built frontend.
+// The web application: starts the JDK's built-in HTTP server, registers the
+// REST API routes and serves the built frontend. Every service comes from the
+// ShelterFacade (FACADE pattern), so this class never builds the system itself.
 public class WebServer {
     private static final int PORT = 8080;
     private static final String STATIC_ROOT = "frontend/dist";
@@ -47,34 +26,22 @@ public class WebServer {
     private WebServer() {
     }
 
-    public static void start(ShelterModel model, JsonDatabase database,
-            List<AbstractUserFactory> userFactories,
-            List<AbstractNotificationFactory> notificationFactories,
-            List<AbstractPaymentFactory> paymentFactories,
-            List<AbstractPackageAddonFactory> addonFactories) throws IOException {
-
+    public static void start(ShelterFacade shelter) throws IOException {
         Sessions sessions = new Sessions();
-        UserService users = new UserService(model, database, userFactories, notificationFactories);
-        AnimalService animals = new AnimalService(model, database);
-        DonationService donations = new DonationService(model, database, paymentFactories);
-        EventService events = new EventService(model, database);
-        AdoptionService adoptions = new AdoptionService(model, database, addonFactories);
-        LookupService lookups = new LookupService(model, database);
-        ReportService reports = new ReportService(model);
-        CommunicationService communication = new CommunicationService(model, database,
-                notificationFactories, userFactories);
 
         Router router = new Router();
-        AuthRoutes.register(router, model, database, notificationFactories, userFactories, sessions, users);
-        AnimalRoutes.register(router, animals);
-        UserRoutes.register(router, users);
-        DonationRoutes.register(router, donations);
-        EventRoutes.register(router, events);
-        AdoptionRoutes.register(router, adoptions);
-        LookupRoutes.register(router, lookups);
-        ReportRoutes.register(router, reports);
-        CommunicationRoutes.register(router, communication);
-        OptionRoutes.register(router, users, animals, donations, adoptions, events, lookups);
+        AuthRoutes.register(router, shelter.model(), shelter.database(), shelter.notificationFactories(),
+                shelter.userFactories(), sessions, shelter.users());
+        AnimalRoutes.register(router, shelter.animals());
+        UserRoutes.register(router, shelter.users());
+        DonationRoutes.register(router, shelter.donations());
+        EventRoutes.register(router, shelter.events());
+        AdoptionRoutes.register(router, shelter.adoptions());
+        LookupRoutes.register(router, shelter.lookups());
+        ReportRoutes.register(router, shelter.reports());
+        CommunicationRoutes.register(router, shelter.communication());
+        OptionRoutes.register(router, shelter.users(), shelter.animals(), shelter.donations(),
+                shelter.adoptions(), shelter.events(), shelter.lookups());
 
         HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
         // One worker thread at a time keeps access to the shared model safe
