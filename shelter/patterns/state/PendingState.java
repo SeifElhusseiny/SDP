@@ -1,7 +1,7 @@
 package shelter.patterns.state;
 
 import shelter.model.AdoptionRequest;
-import shelter.model.Animal;
+import shelter.patterns.template.AdoptionProcesses;
 
 // A new request waits here until an admin approves or rejects it.
 public class PendingState implements AdoptionState {
@@ -13,14 +13,10 @@ public class PendingState implements AdoptionState {
 
     @Override
     public void approve(AdoptionRequest request) {
-        Animal animal = request.getAnimal();
-        if (!animal.getStatus().equals("Available")) {
-            throw new IllegalStateException(animal.getName() + " is no longer available.");
-        }
-        animal.setStatus("Adopted");
+        // TEMPLATE METHOD: the right adoption process (standard or special care)
+        // runs its fixed steps; only if all of them succeed does the state change.
+        AdoptionProcesses.forAnimal(request.getAnimal()).complete(request);
         request.setState(new ApprovedState());
-        request.getAdopter().update("Your adoption of " + animal.getName() + " was approved! Total: "
-                + request.getAdoptionPackage().getCost() + " EGP");
     }
 
     @Override

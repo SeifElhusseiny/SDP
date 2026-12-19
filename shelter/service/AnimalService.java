@@ -13,6 +13,10 @@ import shelter.model.CareRecord;
 import shelter.model.ShelterModel;
 import shelter.patterns.iterator.AnimalFilter;
 import shelter.patterns.iterator.AnimalIterator;
+import shelter.patterns.proxy.AnimalOperations;
+import shelter.patterns.proxy.AnimalProxy;
+import shelter.patterns.proxy.ProtectiveAnimalProxy;
+import shelter.model.User;
 
 // View-agnostic animal operations. The web layer calls these methods with
 // values taken from request bodies; no user input is read here.
@@ -68,9 +72,15 @@ public class AnimalService {
         return ModelMaps.animalToMap(animal);
     }
 
+    // PROXY pattern: the caller gets a protection proxy (checks the user's role)
+    // in front of a virtual proxy (loads the animal only when it is first used).
+    private AnimalOperations access(int id, User currentUser) {
+        return new ProtectiveAnimalProxy(new AnimalProxy(id, model::getAnimal), currentUser);
+    }
+
     // Only the provided fields are changed; missing fields keep their value.
-    public Map<String, Object> update(int id, Map<String, Object> body) {
-        Animal animal = requireAnimal(id);
+    public Map<String, Object> update(int id, Map<String, Object> body, User currentUser) {
+        AnimalOperations animal = access(id, currentUser);
         if (body.containsKey("name")) {
             animal.setName(ServiceUtil.requireText(body, "name", "Name"));
         }
@@ -97,7 +107,7 @@ public class AnimalService {
             animal.setStatus(ServiceUtil.requireChoice(body, "status", Arrays.asList(Animal.STATUSES), "Status"));
         }
         database.save(model);
-        return ModelMaps.animalToMap(animal);
+        return ModelMaps.animalToMap(animal.view());
     }
 
     public void delete(int id) {
@@ -111,13 +121,17 @@ public class AnimalService {
         database.save(model);
     }
 
-    public Map<String, Object> recordCare(int id, Map<String, Object> body) {
-        Animal animal = requireAnimal(id);
+    // PROXY checks that the user may record care; the TEMPLATE METHOD care
+    // process for the animal's species then records it and returns a summary.
+    public Map<String, Object> recordCare(int id, Map<String, Object> body, User currentUser) {
+        AnimalOperations animal = access(id, currentUser);
         String item = ServiceUtil.requireChoice(body, "item", model.getCareTypes().getAll(), "Care/resource type");
         int quantity = ServiceUtil.requireInt(body, "quantity", 1, 1000, "Quantity");
-        animal.addCareRecord(new CareRecord(item, quantity));
+        String summary = animal.recordCare(item, quantity);
         database.save(model);
-        return ModelMaps.animalToMap(animal);
+        Map<String, Object> result = ModelMaps.animalToMap(animal.view());
+        result.put("message", summary);
+        return result;
     }
 
     public Map<String, Object> careHistory(int id) {

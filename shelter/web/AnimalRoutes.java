@@ -32,7 +32,7 @@ public class AnimalRoutes {
 
         router.put("/api/animals/{id}", ctx -> {
             ctx.requireAdmin();
-            ctx.ok(animals.update(ctx.pathInt("id"), ctx.body()));
+            ctx.ok(animals.update(ctx.pathInt("id"), ctx.body(), ctx.user()));
         });
 
         router.delete("/api/animals/{id}", ctx -> {
@@ -42,11 +42,8 @@ public class AnimalRoutes {
         });
 
         router.post("/api/animals/{id}/care", ctx -> {
-            shelter.model.User user = ctx.user();
-            if (!"Admin".equals(user.getRole()) && !"Volunteer".equals(user.getRole())) {
-                throw ApiError.forbidden("Only admins and volunteers can record care.");
-            }
-            ctx.ok(animals.recordCare(ctx.pathInt("id"), ctx.body()));
+            // The role check is done by ProtectiveAnimalProxy (PROXY pattern).
+            ctx.ok(animals.recordCare(ctx.pathInt("id"), ctx.body(), ctx.user()));
         });
 
         router.get("/api/animals/{id}/care", ctx -> {

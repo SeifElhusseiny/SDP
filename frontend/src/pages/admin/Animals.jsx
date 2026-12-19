@@ -93,7 +93,7 @@ export default function AdminAnimals() {
       setCare({ animal: updated, records: updated.careRecords });
       setAnimals((current) => current.map((animal) => (animal.id === updated.id ? updated : animal)));
       setCareForm((current) => ({ ...current, quantity: "" }));
-      toast.success("Care recorded.");
+      toast.success(updated.message || "Care recorded."); // summary from the care template
     } catch (exception) {
       toast.error(exception.message);
     }

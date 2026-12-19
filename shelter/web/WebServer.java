@@ -73,6 +73,8 @@ public class WebServer {
             }
         } catch (ApiError exception) {
             ctx.error(exception.getStatus(), exception.getMessage());
+        } catch (SecurityException exception) {
+            ctx.error(403, exception.getMessage()); // thrown by ProtectiveAnimalProxy
         } catch (IllegalArgumentException exception) {
             ctx.error(400, exception.getMessage());
         } catch (IllegalStateException exception) {

@@ -38,7 +38,7 @@ export default function VolunteerAnimals() {
       setCare({ animal: updated, records: updated.careRecords });
       setAnimals((current) => current.map((animal) => (animal.id === updated.id ? updated : animal)));
       setCareForm((current) => ({ ...current, quantity: "" }));
-      toast.success(`Care recorded for ${updated.name}. 🩺`);
+      toast.success(updated.message || `Care recorded for ${updated.name}. 🩺`); // summary from the care template
     } catch (exception) {
       toast.error(exception.message);
     }
