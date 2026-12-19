@@ -6,6 +6,9 @@ import java.util.List;
 import shelter.patterns.decorator.AdoptionPackage;
 import shelter.patterns.decorator.BasicAdoption;
 import shelter.patterns.factory.decorator.AbstractPackageAddonFactory;
+import shelter.patterns.state.AdoptionState;
+import shelter.patterns.state.AdoptionStates;
+import shelter.patterns.state.PendingState;
 
 public class AdoptionRequest {
     private final int id;
@@ -13,7 +16,8 @@ public class AdoptionRequest {
     private final Animal animal;
     private final List<String> addOns;
     private final AdoptionPackage adoptionPackage;
-    private String status = "Pending";
+    // STATE pattern: the current state object decides what approve/reject do.
+    private AdoptionState state = new PendingState();
 
     // The add-on names are kept so the DECORATOR chain can be rebuilt after loading from the database.
     public AdoptionRequest(int id, Adopter adopter, Animal animal, List<String> addOns,
@@ -39,29 +43,32 @@ public class AdoptionRequest {
         throw new IllegalArgumentException("Unknown adoption add-on: " + addonName);
     }
 
+    // Both calls are delegated to the current state.
     public void approve() {
-        status = "Approved";
-        animal.setStatus("Adopted");
-        adopter.update("Your adoption of " + animal.getName() + " was approved! Total: " + adoptionPackage.getCost() + " EGP");
+        state.approve(this);
     }
 
     public void reject() {
-        status = "Rejected";
-        adopter.update("Sorry, your adoption request for " + animal.getName() + " was rejected.");
+        state.reject(this);
     }
+
+    public AdoptionState getState() { return state; }
+    public void setState(AdoptionState state) { this.state = state; }
+    public boolean isPending() { return !state.isFinal(); }
 
     public int getId() { return id; }
     public Adopter getAdopter() { return adopter; }
     public Animal getAnimal() { return animal; }
     public AdoptionPackage getAdoptionPackage() { return adoptionPackage; }
-    public String getStatus() { return status; }
+    public String getStatus() { return state.getName(); }
     public List<String> getAddOns() { return new ArrayList<>(addOns); }
-    public void setStatus(String status) { this.status = status; }
+    // Used when loading from the database: rebuilds the matching state object.
+    public void setStatus(String status) { this.state = AdoptionStates.fromName(status); }
 
     @Override
     public String toString() {
         return "#" + id + " | Adopter: " + adopter.getName() + " | Animal: " + animal.getName()
                 + " | Package: " + adoptionPackage.getDescription() + " | Total: " + adoptionPackage.getCost()
-                + " EGP | Status: " + status;
+                + " EGP | Status: " + getStatus();
     }
 }

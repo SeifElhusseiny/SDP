@@ -16,7 +16,8 @@ import shelter.patterns.decorator.BasicAdoption;
 import shelter.patterns.factory.decorator.AbstractPackageAddonFactory;
 
 // Adoptions: DECORATOR pattern - a request wraps BasicAdoption with the
-// add-ons the adopter picked, and approve/reject notify the adopter.
+// add-ons the adopter picked. STATE pattern - approve/reject are handled by
+// the request's current state (Pending, Approved or Rejected).
 public class AdoptionService {
     private final ShelterModel model;
     private final JsonDatabase database;
@@ -91,12 +92,7 @@ public class AdoptionService {
 
     public Map<String, Object> approve(int id) {
         AdoptionRequest request = requireRequest(id);
-        if (!request.getStatus().equals("Pending")) {
-            throw new IllegalStateException("This request is already " + request.getStatus() + ".");
-        }
-        if (!request.getAnimal().getStatus().equals("Available")) {
-            throw new IllegalStateException(request.getAnimal().getName() + " is no longer available.");
-        }
+        // STATE: the request's current state checks whether approving is allowed.
         request.approve();
         database.save(model);
         return enriched(request);
@@ -104,9 +100,7 @@ public class AdoptionService {
 
     public Map<String, Object> reject(int id) {
         AdoptionRequest request = requireRequest(id);
-        if (!request.getStatus().equals("Pending")) {
-            throw new IllegalStateException("This request is already " + request.getStatus() + ".");
-        }
+        // STATE: the request's current state checks whether rejecting is allowed.
         request.reject();
         database.save(model);
         return enriched(request);
