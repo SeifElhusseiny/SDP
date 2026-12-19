@@ -11,6 +11,8 @@ import shelter.model.Event;
 import shelter.model.ShelterModel;
 import shelter.model.User;
 import shelter.model.Volunteer;
+import shelter.patterns.iterator.AnimalCollection;
+import shelter.patterns.iterator.AnimalIterator;
 
 // Monitoring and evaluating the impact of the shelter's programs.
 // Read-only: no persistence happens here.
@@ -36,7 +38,11 @@ public class ReportService {
         int available = 0;
         int treatment = 0;
         int adopted = 0;
-        for (Animal animal : model.getAllAnimals()) {
+        // ITERATOR pattern: walk every animal through the collection's iterator.
+        AnimalCollection animals = model.getAnimalCollection();
+        AnimalIterator iterator = animals.createIterator();
+        while (iterator.hasNext()) {
+            Animal animal = iterator.next();
             switch (animal.getStatus()) {
                 case "Available": available++; break;
                 case "Under treatment": treatment++; break;
@@ -44,7 +50,7 @@ public class ReportService {
             }
         }
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("total", model.getAllAnimals().size());
+        result.put("total", animals.size());
         result.put("available", available);
         result.put("underTreatment", treatment);
         result.put("adopted", adopted);

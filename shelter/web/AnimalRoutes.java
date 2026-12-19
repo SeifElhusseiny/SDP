@@ -16,7 +16,9 @@ public class AnimalRoutes {
             ctx.ok(animals.listAll());
         });
 
-        router.get("/api/animals/available", ctx -> ctx.ok(animals.listAvailable()));
+        // Optional filters: ?species=Dog&health=Healthy (ITERATOR pattern on the server).
+        router.get("/api/animals/available",
+                ctx -> ctx.ok(animals.listAvailable(ctx.query("species"), ctx.query("health"))));
 
         router.get("/api/animals/{id}", ctx -> {
             ctx.user();

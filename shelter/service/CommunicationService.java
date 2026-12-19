@@ -12,6 +12,8 @@ import shelter.model.User;
 import shelter.patterns.factory.strategy.AbstractNotificationFactory;
 import shelter.patterns.factory.user.AbstractUserFactory;
 import shelter.patterns.strategy.SocialMediaNotification;
+import shelter.patterns.iterator.AnimalFilter;
+import shelter.patterns.iterator.AnimalIterator;
 
 // Admin communication tools: STRATEGY pattern (the same message can go out
 // through Email, SMS or Social media) plus social-media outreach posts.
@@ -94,13 +96,14 @@ public class CommunicationService {
     public Map<String, Object> postAvailableAnimals() {
         int posted = 0;
         int delivered = 0;
-        for (Animal animal : model.getAllAnimals()) {
-            if (animal.getStatus().equals("Available")) {
-                delivered += publish("Meet " + animal.getName() + ", a " + animal.getAge() + "-year-old "
-                        + animal.getBreed() + " (" + animal.getSpecies()
-                        + ") looking for a loving home! #AdoptDontShop");
-                posted++;
-            }
+        // ITERATOR pattern: walk only the available animals.
+        AnimalIterator iterator = model.getAnimalCollection().createIterator(AnimalFilter.available());
+        while (iterator.hasNext()) {
+            Animal animal = iterator.next();
+            delivered += publish("Meet " + animal.getName() + ", a " + animal.getAge() + "-year-old "
+                    + animal.getBreed() + " (" + animal.getSpecies()
+                    + ") looking for a loving home! #AdoptDontShop");
+            posted++;
         }
         if (posted > 0) {
             database.save(model);

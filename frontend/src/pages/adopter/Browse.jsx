@@ -5,6 +5,7 @@ import { AnimalCard, animalIcon } from "../../components/AnimalCard";
 import { Badge, Button, Card, EmptyState, Modal, Select, Spinner } from "../../components/ui";
 
 // Browse available pets, with filters and a detail modal.
+// Filtering happens on the server through the ITERATOR pattern.
 export default function AdopterBrowse() {
   const [pets, setPets] = useState(null);
   const [species, setSpecies] = useState("All");
@@ -13,19 +14,23 @@ export default function AdopterBrowse() {
   const [speciesOptions, setSpeciesOptions] = useState(["All"]);
   const [healthOptions, setHealthOptions] = useState(["All"]);
 
+  // Filter options come from the full list of available pets (loaded once).
   useEffect(() => {
     api.get("/api/animals/available").then((list) => {
-      setPets(list);
       setSpeciesOptions(["All", ...new Set(list.map((animal) => animal.species))]);
       setHealthOptions(["All", ...new Set(list.map((animal) => animal.healthStatus))]);
     });
   }, []);
 
+  // The server filters with the ITERATOR pattern (a filtered animal iterator).
+  useEffect(() => {
+    const params = new URLSearchParams({ species, health });
+    api.get(`/api/animals/available?${params}`).then(setPets);
+  }, [species, health]);
+
   if (!pets) return <Spinner />;
 
-  const visible = pets
-    .filter((animal) => species === "All" || animal.species === species)
-    .filter((animal) => health === "All" || animal.healthStatus === health);
+  const visible = pets;
 
   return (
     <div>

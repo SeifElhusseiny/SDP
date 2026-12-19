@@ -5,6 +5,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import shelter.patterns.iterator.AnimalCollection;
+import shelter.patterns.iterator.ShelterAnimalCollection;
+
 // SINGLETON pattern: the one shared data store of the whole system.
 // The constructor is private, so the only way to get it is getInstance().
 public class ShelterModel {
@@ -86,6 +89,8 @@ public class ShelterModel {
     public void addAnimal(Animal animal) { animals.put(animal.getId(), animal); }
     public Animal getAnimal(int id) { return animals.get(id); }
     public List<Animal> getAllAnimals() { return new ArrayList<>(animals.values()); }
+    // ITERATOR pattern: services walk the animals through an AnimalCollection.
+    public AnimalCollection getAnimalCollection() { return new ShelterAnimalCollection(getAllAnimals()); }
     public boolean deleteAnimal(int id) { return animals.remove(id) != null; }
 
     // ---------- Donations ----------

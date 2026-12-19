@@ -11,6 +11,8 @@ import shelter.model.AdoptionRequest;
 import shelter.model.Animal;
 import shelter.model.CareRecord;
 import shelter.model.ShelterModel;
+import shelter.patterns.iterator.AnimalFilter;
+import shelter.patterns.iterator.AnimalIterator;
 
 // View-agnostic animal operations. The web layer calls these methods with
 // values taken from request bodies; no user input is read here.
@@ -28,11 +30,19 @@ public class AnimalService {
     }
 
     public List<Map<String, Object>> listAvailable() {
+        return listAvailable(null, null);
+    }
+
+    // ITERATOR pattern: a filtered iterator hands back only available animals
+    // that match the optional species/health filters ("All" or empty = any).
+    public List<Map<String, Object>> listAvailable(String species, String health) {
+        AnimalFilter filter = AnimalFilter.available()
+                .and(AnimalFilter.bySpecies(species))
+                .and(AnimalFilter.byHealth(health));
         List<Map<String, Object>> result = new ArrayList<>();
-        for (Animal animal : model.getAllAnimals()) {
-            if (animal.getStatus().equals("Available")) {
-                result.add(ModelMaps.animalToMap(animal));
-            }
+        AnimalIterator iterator = model.getAnimalCollection().createIterator(filter);
+        while (iterator.hasNext()) {
+            result.add(ModelMaps.animalToMap(iterator.next()));
         }
         return result;
     }
