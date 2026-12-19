@@ -17,6 +17,22 @@ public class LookupRoutes {
             ctx.ok(lookups.listAll());
         });
 
+        // COMMAND pattern: undo/redo of lookup edits (admins only).
+        router.get("/api/lookups/history", ctx -> {
+            ctx.requireAdmin();
+            ctx.ok(lookups.historyState());
+        });
+
+        router.post("/api/lookups/undo", ctx -> {
+            ctx.requireAdmin();
+            ctx.ok(lookups.undo());
+        });
+
+        router.post("/api/lookups/redo", ctx -> {
+            ctx.requireAdmin();
+            ctx.ok(lookups.redo());
+        });
+
         router.get("/api/lookups/{table}", ctx -> {
             ctx.user();
             ctx.ok(lookups.listValues(ctx.path("table")));

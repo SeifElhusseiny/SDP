@@ -8,11 +8,19 @@ import java.util.Map;
 import shelter.database.JsonDatabase;
 import shelter.model.LookupTable;
 import shelter.model.ShelterModel;
+import shelter.patterns.command.AddLookupValueCommand;
+import shelter.patterns.command.Command;
+import shelter.patterns.command.CommandHistory;
+import shelter.patterns.command.DeleteLookupValueCommand;
+import shelter.patterns.command.UpdateLookupValueCommand;
 
 // CRUD for the lookup tables (species, skills, event categories, ...).
+// COMMAND pattern: every add/rename/delete is a Command object run through
+// a CommandHistory, which is what makes Undo and Redo possible.
 public class LookupService {
     private final ShelterModel model;
     private final JsonDatabase database;
+    private final CommandHistory history = new CommandHistory();
 
     public LookupService(ShelterModel model, JsonDatabase database) {
         this.model = model;
@@ -34,9 +42,7 @@ public class LookupService {
     public List<String> addValue(String tableName, Map<String, Object> body) {
         LookupTable table = findTable(tableName);
         String value = ServiceUtil.requireText(body, "value", "Value");
-        if (!table.add(value)) {
-            throw new IllegalStateException("That value already exists.");
-        }
+        history.run(new AddLookupValueCommand(table, value));
         database.save(model);
         return table.getAll();
     }
@@ -45,20 +51,44 @@ public class LookupService {
     public List<String> updateValue(String tableName, int index, Map<String, Object> body) {
         LookupTable table = findTable(tableName);
         String value = ServiceUtil.requireText(body, "value", "Value");
-        if (!table.update(index, value)) {
-            throw new IllegalArgumentException("Invalid value number for " + table.getName() + ".");
-        }
+        history.run(new UpdateLookupValueCommand(table, index, value));
         database.save(model);
         return table.getAll();
     }
 
     public List<String> deleteValue(String tableName, int index) {
         LookupTable table = findTable(tableName);
-        if (!table.delete(index)) {
-            throw new IllegalArgumentException("Invalid value number for " + table.getName() + ".");
-        }
+        history.run(new DeleteLookupValueCommand(table, index));
         database.save(model);
         return table.getAll();
+    }
+
+    // ---------- Undo / Redo (COMMAND pattern) ----------
+
+    public Map<String, Object> historyState() {
+        return history.describe();
+    }
+
+    public Map<String, Object> undo() {
+        Command command = history.undo();
+        database.save(model);
+        return afterHistoryChange(command, "Undid: ");
+    }
+
+    public Map<String, Object> redo() {
+        Command command = history.redo();
+        database.save(model);
+        return afterHistoryChange(command, "Redid: ");
+    }
+
+    // Tells the frontend which table changed, its new values and the new button state.
+    private Map<String, Object> afterHistoryChange(Command command, String prefix) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("table", command.getTarget());
+        result.put("values", findTable(command.getTarget()).getAll());
+        result.put("message", prefix + command.getLabel());
+        result.put("history", history.describe());
+        return result;
     }
 
     public List<String> tableNames() {

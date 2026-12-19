@@ -43,6 +43,11 @@ public class LookupTable {
         return true;
     }
 
+    // Puts a value back at a given position (used to undo a delete).
+    public void insert(int index, String value) {
+        values.add(Math.max(0, Math.min(index, values.size())), value);
+    }
+
     public boolean delete(int index) {
         if (index < 0 || index >= values.size()) {
             return false;
