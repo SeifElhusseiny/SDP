@@ -7,53 +7,44 @@ import java.util.List;
 import shelter.database.JsonDatabase;
 import shelter.model.SampleData;
 import shelter.model.ShelterModel;
-import shelter.patterns.factory.decorator.AbstractPackageAddonFactory;
-import shelter.patterns.factory.decorator.MicrochipAddonFactory;
-import shelter.patterns.factory.decorator.NeuteringAddonFactory;
-import shelter.patterns.factory.decorator.StarterKitAddonFactory;
-import shelter.patterns.factory.decorator.VaccinationAddonFactory;
-import shelter.patterns.factory.strategy.AbstractNotificationFactory;
-import shelter.patterns.factory.strategy.AbstractPaymentFactory;
-import shelter.patterns.factory.strategy.BankTransferPaymentFactory;
-import shelter.patterns.factory.strategy.CardPaymentFactory;
-import shelter.patterns.factory.strategy.CashPaymentFactory;
-import shelter.patterns.factory.strategy.ChequePaymentFactory;
-import shelter.patterns.factory.strategy.EmailNotificationFactory;
-import shelter.patterns.factory.strategy.SMSNotificationFactory;
-import shelter.patterns.factory.strategy.SocialMediaNotificationFactory;
+import shelter.model.User;
 import shelter.patterns.factory.user.AbstractUserFactory;
 import shelter.patterns.factory.user.AdminUserFactory;
 import shelter.patterns.factory.user.AdopterUserFactory;
 import shelter.patterns.factory.user.DonorUserFactory;
 import shelter.patterns.factory.user.VolunteerUserFactory;
+import shelter.patterns.observer.DonationCenter;
+import shelter.patterns.strategy.NotificationService;
+import shelter.patterns.strategy.PaymentProcessor;
 import shelter.web.WebServer;
 
 public class Main {
     public static void main(String[] args) throws IOException {
         ShelterModel model = ShelterModel.getInstance();
         JsonDatabase database = JsonDatabase.getInstance();
-        List<AbstractNotificationFactory> notificationFactories = Arrays.asList(new EmailNotificationFactory(),
-                new SMSNotificationFactory(), new SocialMediaNotificationFactory());
-        List<AbstractPaymentFactory> paymentFactories = Arrays.asList(new CashPaymentFactory(),
-                new CardPaymentFactory(), new BankTransferPaymentFactory(), new ChequePaymentFactory());
-        List<AbstractPackageAddonFactory> addonFactories = Arrays.asList(new VaccinationAddonFactory(),
-                new MicrochipAddonFactory(), new NeuteringAddonFactory(), new StarterKitAddonFactory());
-        List<AbstractUserFactory> userFactories = Arrays.asList(new DonorUserFactory(notificationFactories),
-                new VolunteerUserFactory(notificationFactories), new AdopterUserFactory(notificationFactories),
-                new AdminUserFactory(notificationFactories));
+        NotificationService notificationService = new NotificationService();
+        PaymentProcessor paymentProcessor = new PaymentProcessor();
+        DonationCenter donationCenter = new DonationCenter();
+        List<AbstractUserFactory> userFactories = Arrays.asList(new DonorUserFactory(),
+                new VolunteerUserFactory(), new AdopterUserFactory(), new AdminUserFactory());
 
         if (database.isFirstRun()) {
             // First run only: the JSON files were just created, fill them with sample data.
-            SampleData.load(model, notificationFactories);
+            SampleData.load(model);
             database.save(model);
             System.out.println("Database created in: " + database.getFolderPath());
         } else {
-            database.load(model, userFactories, addonFactories);
+            database.load(model, userFactories);
             System.out.println("Data loaded from: " + database.getFolderPath());
         }
 
+        // OBSERVER: subscribe every existing admin to donation alerts.
+        for (User admin : model.getUsersByRole("Admin")) {
+            donationCenter.attach(admin);
+        }
+
         // Web application: REST API + built frontend on http://localhost:8080
-        WebServer.start(model, database, userFactories, notificationFactories,
-                paymentFactories, addonFactories);
+        WebServer.start(model, database, userFactories, notificationService,
+                paymentProcessor, donationCenter);
     }
 }
