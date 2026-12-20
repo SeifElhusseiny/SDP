@@ -16,7 +16,8 @@ import shelter.patterns.decorator.AdoptionPackage;
 import shelter.patterns.strategy.NotificationService;
 
 // Adoptions (a plain client): DECORATOR builds the package from the add-ons,
-// and the STRATEGY context (NotificationService) sends the approve/reject message.
+// the STATE of each request decides approve / reject / complete, and after a
+// successful transition the STRATEGY context (NotificationService) sends the message.
 public class AdoptionService {
     private final ShelterModel model;
     private final JsonDatabase database;
@@ -84,14 +85,9 @@ public class AdoptionService {
         return enriched(request);
     }
 
+    // STATE: the request's current state decides if approving is allowed (and refuses otherwise).
     public Map<String, Object> approve(int id) {
         AdoptionRequest request = requireRequest(id);
-        if (!request.getStatus().equals("Pending")) {
-            throw new IllegalStateException("This request is already " + request.getStatus() + ".");
-        }
-        if (!request.getAnimal().getStatus().equals("Available")) {
-            throw new IllegalStateException(request.getAnimal().getName() + " is no longer available.");
-        }
         request.approve();
         database.save(model);
         notificationService.sendOnPreferredChannels(request.getAdopter(), "Your adoption of "
@@ -102,13 +98,21 @@ public class AdoptionService {
 
     public Map<String, Object> reject(int id) {
         AdoptionRequest request = requireRequest(id);
-        if (!request.getStatus().equals("Pending")) {
-            throw new IllegalStateException("This request is already " + request.getStatus() + ".");
-        }
         request.reject();
         database.save(model);
         notificationService.sendOnPreferredChannels(request.getAdopter(),
                 "Sorry, your adoption request for " + request.getAnimal().getName() + " was rejected.");
+        return enriched(request);
+    }
+
+    // The animal went home: only an approved request can be completed.
+    public Map<String, Object> complete(int id) {
+        AdoptionRequest request = requireRequest(id);
+        request.complete();
+        database.save(model);
+        notificationService.sendOnPreferredChannels(request.getAdopter(), "Your adoption of "
+                + request.getAnimal().getName() + " is complete. Welcome home, "
+                + request.getAnimal().getName() + "!");
         return enriched(request);
     }
 

@@ -6,7 +6,7 @@ import shelter.model.User;
 import shelter.service.AdoptionService;
 
 // Adoption endpoints: DECORATOR package preview, requests by adopters,
-// and approve/reject/delete by admins.
+// and approve/reject/complete (STATE) and delete by admins.
 public class AdoptionRoutes {
 
     private AdoptionRoutes() {
@@ -66,6 +66,11 @@ public class AdoptionRoutes {
         router.post("/api/adoptions/{id}/reject", ctx -> {
             ctx.requireAdmin();
             ctx.ok(adoptions.reject(ctx.pathInt("id")));
+        });
+
+        router.post("/api/adoptions/{id}/complete", ctx -> {
+            ctx.requireAdmin();
+            ctx.ok(adoptions.complete(ctx.pathInt("id")));
         });
 
         router.delete("/api/adoptions/{id}", ctx -> {
