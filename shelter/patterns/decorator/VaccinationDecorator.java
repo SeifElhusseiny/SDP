@@ -8,11 +8,11 @@ public class VaccinationDecorator extends PackageDecorator {
 
     @Override
     public double getCost() {
-        return wrapped.getCost() + 300;
+        return super.getCost() + 300;
     }
 
     @Override
     public String getDescription() {
-        return wrapped.getDescription() + " + Vaccination";
+        return super.getDescription() + " + Vaccination";
     }
 }

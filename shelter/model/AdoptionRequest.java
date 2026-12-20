@@ -3,9 +3,8 @@ package shelter.model;
 import java.util.ArrayList;
 import java.util.List;
 
+import shelter.patterns.decorator.AddOns;
 import shelter.patterns.decorator.AdoptionPackage;
-import shelter.patterns.decorator.BasicAdoption;
-import shelter.patterns.factory.decorator.AbstractPackageAddonFactory;
 
 public class AdoptionRequest {
     private final int id;
@@ -16,38 +15,22 @@ public class AdoptionRequest {
     private String status = "Pending";
 
     // The add-on names are kept so the DECORATOR chain can be rebuilt after loading from the database.
-    public AdoptionRequest(int id, Adopter adopter, Animal animal, List<String> addOns,
-            List<AbstractPackageAddonFactory> addonFactories) {
+    public AdoptionRequest(int id, Adopter adopter, Animal animal, List<String> addOns) {
         this.id = id;
         this.adopter = adopter;
         this.animal = animal;
         this.addOns = new ArrayList<>(addOns);
-        AdoptionPackage builtPackage = new BasicAdoption();
-        for (String addOn : addOns) {
-            builtPackage = findAddonFactory(addonFactories, addOn).addTo(builtPackage);
-        }
-        this.adoptionPackage = builtPackage;
+        this.adoptionPackage = AddOns.build(addOns);
     }
 
-    private AbstractPackageAddonFactory findAddonFactory(List<AbstractPackageAddonFactory> addonFactories,
-            String addonName) {
-        for (AbstractPackageAddonFactory factory : addonFactories) {
-            if (factory.getAddonName().equals(addonName)) {
-                return factory;
-            }
-        }
-        throw new IllegalArgumentException("Unknown adoption add-on: " + addonName);
-    }
-
+    // Only the status changes here; the service sends the message to the adopter.
     public void approve() {
         status = "Approved";
         animal.setStatus("Adopted");
-        adopter.update("Your adoption of " + animal.getName() + " was approved! Total: " + adoptionPackage.getCost() + " EGP");
     }
 
     public void reject() {
         status = "Rejected";
-        adopter.update("Sorry, your adoption request for " + animal.getName() + " was rejected.");
     }
 
     public int getId() { return id; }

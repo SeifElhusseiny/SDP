@@ -8,11 +8,11 @@ public class MicrochipDecorator extends PackageDecorator {
 
     @Override
     public double getCost() {
-        return wrapped.getCost() + 200;
+        return super.getCost() + 200;
     }
 
     @Override
     public String getDescription() {
-        return wrapped.getDescription() + " + Microchip";
+        return super.getDescription() + " + Microchip";
     }
 }

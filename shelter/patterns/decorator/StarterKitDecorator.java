@@ -8,11 +8,11 @@ public class StarterKitDecorator extends PackageDecorator {
 
     @Override
     public double getCost() {
-        return wrapped.getCost() + 250;
+        return super.getCost() + 250;
     }
 
     @Override
     public String getDescription() {
-        return wrapped.getDescription() + " + Starter kit (food, bed, toys)";
+        return super.getDescription() + " + Starter kit (food, bed, toys)";
     }
 }
