@@ -8,11 +8,11 @@ public class NeuteringDecorator extends PackageDecorator {
 
     @Override
     public double getCost() {
-        return wrapped.getCost() + 400;
+        return super.getCost() + 400;
     }
 
     @Override
     public String getDescription() {
-        return wrapped.getDescription() + " + Neutering";
+        return super.getDescription() + " + Neutering";
     }
 }
