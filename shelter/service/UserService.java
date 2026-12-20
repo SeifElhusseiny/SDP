@@ -9,6 +9,7 @@ import java.util.Map;
 import shelter.database.JsonDatabase;
 import shelter.database.ModelMaps;
 import shelter.model.AdoptionRequest;
+import shelter.model.Admin;
 import shelter.model.Adopter;
 import shelter.model.Donation;
 import shelter.model.Donor;
@@ -17,8 +18,9 @@ import shelter.model.ShelterModel;
 import shelter.model.User;
 import shelter.model.Validator;
 import shelter.model.Volunteer;
-import shelter.patterns.factory.strategy.AbstractNotificationFactory;
 import shelter.patterns.factory.user.AbstractUserFactory;
+import shelter.patterns.observer.DonationCenter;
+import shelter.patterns.strategy.NotificationService;
 
 // View-agnostic user operations: admin CRUD, volunteer hours/certificates,
 // and the self-service profile + notification history used by every role.
@@ -28,22 +30,20 @@ public class UserService {
     private final ShelterModel model;
     private final JsonDatabase database;
     private final List<AbstractUserFactory> userFactories;
-    private final List<AbstractNotificationFactory> notificationFactories;
+    private final NotificationService notificationService;
+    private final DonationCenter donationCenter;
 
     public UserService(ShelterModel model, JsonDatabase database, List<AbstractUserFactory> userFactories,
-            List<AbstractNotificationFactory> notificationFactories) {
+            NotificationService notificationService, DonationCenter donationCenter) {
         this.model = model;
         this.database = database;
         this.userFactories = userFactories;
-        this.notificationFactories = notificationFactories;
+        this.notificationService = notificationService;
+        this.donationCenter = donationCenter;
     }
 
     public List<String> supportedChannels() {
-        List<String> channels = new ArrayList<>();
-        for (AbstractNotificationFactory factory : notificationFactories) {
-            channels.add(factory.getChannel());
-        }
-        return channels;
+        return notificationService.getChannels();
     }
 
     public List<String> supportedRoles() {
@@ -95,6 +95,9 @@ public class UserService {
         User user = userFactory.createUser(model.nextUserId(), name, email, phone, channels, passwordHash);
         applyRoleDetails(user, body, true);
         model.addUser(user);
+        if (user instanceof Admin) {
+            donationCenter.attach(user);
+        }
         database.save(model);
         return ModelMaps.userToPublicMap(user);
     }
