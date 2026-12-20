@@ -184,33 +184,3 @@ public Animal update(int id, Map<String, Object> body, User currentUser) {
 
     return animal;
 }
-public List<CareRecord> runCareRoutine(int id) {
-
-    Animal animal = shelterModel.findAnimalById(id);
-
-    if (animal == null) {
-        throw new IllegalArgumentException("Animal not found");
-    }
-
-    AnimalCareTemplate routine;
-
-    switch (animal.getSpecies().toLowerCase()) {
-        case "dog":
-            routine = new DogCare();
-            break;
-
-        case "cat":
-            routine = new CatCare();
-            break;
-
-        default:
-            routine = new GeneralCare();
-            break;
-    }
-
-    List<CareRecord> records = routine.careForAnimal(animal);
-
-    shelterModel.save();
-
-    return records;
-}
