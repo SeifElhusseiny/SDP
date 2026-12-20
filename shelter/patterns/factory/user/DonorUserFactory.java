@@ -16,7 +16,7 @@ public class DonorUserFactory extends AbstractUserFactory {
     }
 
     @Override
-    protected User createUserInstance(int id, String name, String email, String phone, List<String> channels) {
+    public User createUserInstance(int id, String name, String email, String phone, List<String> channels) {
         return new Donor(id, name, email, phone, channels);
     }
 }
