@@ -140,6 +140,9 @@ public class UserService {
         for (Event event : model.getAllEvents()) {
             event.removeUser(user);
         }
+        if (user instanceof Admin) {
+            donationCenter.detach(user);
+        }
         model.deleteUser(user.getId());
         database.save(model);
     }
