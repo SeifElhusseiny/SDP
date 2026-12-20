@@ -1,22 +1,16 @@
 package shelter.model;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
 
-import shelter.patterns.observer.Observer;
-import shelter.patterns.observer.Subject;
-
-// A donation is an OBSERVER Subject: when it is received it notifies
-// the donor (thank-you) and every admin (new donation alert).
-public class Donation implements Subject {
+// A single donation (plain data). Admins are told about new donations by
+// DonationCenter, the OBSERVER Subject, not by the donation itself.
+public class Donation {
     private final int id;
     private final Donor donor;
     private String type;
     private double amount;
     private final String paymentMethod;
     private final LocalDate date;
-    private final List<Observer> observers = new ArrayList<>();
 
     public Donation(int id, Donor donor, String type, double amount, String paymentMethod) {
         this.id = id;
@@ -52,25 +46,6 @@ public class Donation implements Subject {
                 + " Paid by: " + paymentMethod + "\n"
                 + " Thank you for helping our animals!\n"
                 + "--------------------------------------------------------";
-    }
-
-    @Override
-    public void attach(Observer observer) {
-        if (!observers.contains(observer)) {
-            observers.add(observer);
-        }
-    }
-
-    @Override
-    public void detach(Observer observer) {
-        observers.remove(observer);
-    }
-
-    @Override
-    public void notifyObservers(String message) {
-        for (Observer observer : observers) {
-            observer.update(message);
-        }
     }
 
     public int getId() { return id; }
