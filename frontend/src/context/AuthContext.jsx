@@ -17,8 +17,9 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  async function login(email, password) {
-    const logged = await api.post("/api/auth/login", { email, password });
+  async function login(email, password, role = "") {
+    const payload = role ? { email, password, role } : { email, password };
+    const logged = await api.post("/api/auth/login", payload);
     setUser(logged);
     return logged;
   }
