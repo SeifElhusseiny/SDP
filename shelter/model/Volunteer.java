@@ -3,16 +3,13 @@ package shelter.model;
 import java.time.LocalDate;
 import java.util.List;
 
-import shelter.patterns.factory.strategy.AbstractNotificationFactory;
-
 public class Volunteer extends User {
     private String skill = "-";
     private String availability = "-";
     private double hoursWorked;
 
-    public Volunteer(int id, String name, String email, String phone, List<String> channels,
-            List<AbstractNotificationFactory> notificationFactories) {
-        super(id, name, email, phone, channels, notificationFactories);
+    public Volunteer(int id, String name, String email, String phone, List<String> channels) {
+        super(id, name, email, phone, channels);
     }
 
     @Override

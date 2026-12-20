@@ -1,34 +1,35 @@
 package shelter.model;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
-import shelter.patterns.factory.strategy.AbstractNotificationFactory;
 import shelter.patterns.observer.Observer;
-import shelter.patterns.strategy.NotificationService;
 
-// Parent of every person in the system. Every user is an OBSERVER:
-// when an event or donation notifies them, the message is sent through
-// EACH of their preferred channels (STRATEGY).
+// Parent of every person in the system. Observer updates are stored in the in-app inbox.
 public abstract class User implements Observer {
+    private static final List<String> SUPPORTED_CHANNELS =
+            Arrays.asList("Email", "SMS", "Social media");
+
     private final int id;
     private String name;
     private String email;
     private String phone;
     private List<String> preferredChannels;
-    private final List<AbstractNotificationFactory> notificationFactories;
+    private final Map<String, List<String>> messages = new LinkedHashMap<>();
     private String passwordHash = "";
-    private final List<String> emailNotifications = new ArrayList<>();
-    private final List<String> phoneNotifications = new ArrayList<>();
-    private final List<String> socialMediaNotifications = new ArrayList<>();
 
-    public User(int id, String name, String email, String phone, List<String> preferredChannels,
-            List<AbstractNotificationFactory> notificationFactories) {
+    public User(int id, String name, String email, String phone, List<String> preferredChannels) {
         this.id = id;
         this.name = name;
         this.email = email;
         this.phone = phone;
-        this.notificationFactories = new ArrayList<>(notificationFactories);
+        messages.put("Email", new ArrayList<>());
+        messages.put("SMS", new ArrayList<>());
+        messages.put("Social media", new ArrayList<>());
+        messages.put("In-app", new ArrayList<>());
         this.preferredChannels = atLeastOneChannel(preferredChannels);
     }
 
@@ -49,44 +50,18 @@ public abstract class User implements Observer {
     }
 
     @Override
-    public void update(String message) {
-        for (String channel : preferredChannels) {
-            sendNotification(channel, message);
+    public void update(String message) { addMessage("In-app", message); }
+
+    public void addMessage(String channel, String message) {
+        List<String> channelMessages = messages.get(channel);
+        if (channelMessages == null) {
+            throw new IllegalArgumentException("Unknown notification channel: " + channel);
         }
+        channelMessages.add(message);
     }
 
-    public void notifyOnChannel(String channel, String message) {
-        sendNotification(channel, message);
-    }
-
-    private void sendNotification(String channel, String message) {
-        AbstractNotificationFactory factory = findNotificationFactory(channel);
-        addNotification(channel, message);
-        NotificationService service = new NotificationService(factory.createNotification());
-        service.notify(this, message);
-    }
-
-    private AbstractNotificationFactory findNotificationFactory(String channel) {
-        for (AbstractNotificationFactory factory : notificationFactories) {
-            if (factory.getChannel().equals(channel)) {
-                return factory;
-            }
-        }
-        throw new IllegalArgumentException("Unknown notification channel: " + channel);
-    }
-
-    private void addNotification(String channel, String message) {
-        switch (channel) {
-            case "SMS":
-                phoneNotifications.add(message);
-                break;
-            case "Social media":
-                socialMediaNotifications.add(message);
-                break;
-            default:
-                emailNotifications.add(message);
-                break;
-        }
+    private List<String> getMessages(String channel) {
+        return new ArrayList<>(messages.get(channel));
     }
 
     public int getId() { return id; }
@@ -95,14 +70,16 @@ public abstract class User implements Observer {
     public String getPhone() { return phone; }
     public List<String> getPreferredChannels() { return new ArrayList<>(preferredChannels); }
     public String getPasswordHash() { return passwordHash; }
-    public List<String> getEmailNotifications() { return new ArrayList<>(emailNotifications); }
-    public List<String> getPhoneNotifications() { return new ArrayList<>(phoneNotifications); }
-    public List<String> getSocialMediaNotifications() { return new ArrayList<>(socialMediaNotifications); }
+    public List<String> getEmailNotifications() { return getMessages("Email"); }
+    public List<String> getPhoneNotifications() { return getMessages("SMS"); }
+    public List<String> getSocialMediaNotifications() { return getMessages("Social media"); }
+    public List<String> getInAppNotifications() { return getMessages("In-app"); }
 
     public List<String> getNotifications() {
-        List<String> allNotifications = new ArrayList<>(emailNotifications);
-        allNotifications.addAll(phoneNotifications);
-        allNotifications.addAll(socialMediaNotifications);
+        List<String> allNotifications = new ArrayList<>();
+        for (List<String> channelMessages : messages.values()) {
+            allNotifications.addAll(channelMessages);
+        }
         return allNotifications;
     }
 
@@ -111,54 +88,36 @@ public abstract class User implements Observer {
     public void setPhone(String phone) { this.phone = phone; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash == null ? "" : passwordHash; }
 
-    public void setEmailNotifications(List<String> messages) {
-        replaceNotifications(emailNotifications, messages);
-    }
+    public void setEmailNotifications(List<String> notifications) { setMessages("Email", notifications); }
+    public void setPhoneNotifications(List<String> notifications) { setMessages("SMS", notifications); }
+    public void setSocialMediaNotifications(List<String> notifications) { setMessages("Social media", notifications); }
+    public void setInAppNotifications(List<String> notifications) { setMessages("In-app", notifications); }
 
-    public void setPhoneNotifications(List<String> messages) {
-        replaceNotifications(phoneNotifications, messages);
-    }
-
-    public void setSocialMediaNotifications(List<String> messages) {
-        replaceNotifications(socialMediaNotifications, messages);
-    }
-
-    public void setNotifications(List<String> messages) {
-        setEmailNotifications(null);
-        setPhoneNotifications(null);
-        setSocialMediaNotifications(null);
-        for (String channel : preferredChannels) {
-            addNotifications(channel, messages);
+    public void setNotifications(List<String> notifications) {
+        for (List<String> channelMessages : messages.values()) {
+            channelMessages.clear();
         }
-    }
-
-    private void addNotifications(String channel, List<String> messages) {
-        if (messages == null) {
+        if (notifications == null) {
             return;
         }
-        switch (channel) {
-            case "SMS":
-                phoneNotifications.addAll(messages);
-                break;
-            case "Social media":
-                socialMediaNotifications.addAll(messages);
-                break;
-            default:
-                emailNotifications.addAll(messages);
-                break;
+        for (String channel : preferredChannels) {
+            messages.get(channel).addAll(notifications);
         }
     }
 
-    private void replaceNotifications(List<String> destination, List<String> messages) {
-        destination.clear();
-        if (messages != null) {
-            destination.addAll(messages);
+    private void setMessages(String channel, List<String> notifications) {
+        List<String> channelMessages = messages.get(channel);
+        channelMessages.clear();
+        if (notifications != null) {
+            channelMessages.addAll(notifications);
         }
     }
 
     public void setPreferredChannels(List<String> preferredChannels) {
         for (String channel : preferredChannels) {
-            findNotificationFactory(channel);
+            if (!SUPPORTED_CHANNELS.contains(channel)) {
+                throw new IllegalArgumentException("Unknown notification channel: " + channel);
+            }
         }
         this.preferredChannels = atLeastOneChannel(preferredChannels);
     }

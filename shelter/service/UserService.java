@@ -183,6 +183,7 @@ public class UserService {
         result.put("email", user.getEmailNotifications());
         result.put("sms", user.getPhoneNotifications());
         result.put("social", user.getSocialMediaNotifications());
+        result.put("inApp", user.getInAppNotifications());
         return result;
     }
 
