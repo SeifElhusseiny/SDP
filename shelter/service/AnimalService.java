@@ -143,3 +143,44 @@ public class AnimalService {
         return care;
     }
 }
+
+public Animal update(int id, Map<String, Object> body, User currentUser) {
+    Animal animal = shelterModel.findAnimalById(id);
+
+    if (animal == null) {
+        throw new IllegalArgumentException("Animal not found");
+    }
+
+    AnimalRecord record =
+        new ProtectiveAnimalProxy(animal, currentUser);
+
+    if (body.containsKey("name")) {
+        record.updateName((String) body.get("name"));
+    }
+
+    if (body.containsKey("breed")) {
+        record.updateBreed((String) body.get("breed"));
+    }
+
+    if (body.containsKey("age")) {
+        record.updateAge(((Number) body.get("age")).intValue());
+    }
+
+    if (body.containsKey("healthStatus")) {
+        record.updateHealthStatus((String) body.get("healthStatus"));
+    }
+
+    if (body.containsKey("needs")) {
+        record.updateNeeds((String) body.get("needs"));
+    }
+
+    if (body.containsKey("status")) {
+        record.updateStatus((String) body.get("status"));
+    }
+
+    if (body.containsKey("icon")) {
+        record.updateIcon((String) body.get("icon"));
+    }
+
+    return animal;
+}
