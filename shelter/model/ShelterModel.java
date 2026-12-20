@@ -35,7 +35,7 @@ public class ShelterModel {
     private ShelterModel() {
     }
 
-    public static ShelterModel getInstance() {
+    public static synchronized ShelterModel getInstance() {
         if (instance == null) {
             instance = new ShelterModel();
         }
