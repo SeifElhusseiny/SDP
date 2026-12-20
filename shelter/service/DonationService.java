@@ -12,33 +12,37 @@ import shelter.model.Donation;
 import shelter.model.Donor;
 import shelter.model.ShelterModel;
 import shelter.model.User;
-import shelter.patterns.factory.strategy.AbstractPaymentFactory;
-import shelter.patterns.strategy.PaymentStrategy;
+import shelter.patterns.observer.DonationCenter;
+import shelter.patterns.strategy.NotificationService;
+import shelter.patterns.strategy.PaymentProcessor;
 
-// Donations: STRATEGY (payment methods) + OBSERVER (donor and admins notified).
+// Donations. This service is a plain client that uses three objects side by side:
+// PaymentProcessor (STRATEGY context) pays, DonationCenter (OBSERVER subject)
+// alerts the admins, and NotificationService (STRATEGY context) thanks the donor.
 public class DonationService {
     private final ShelterModel model;
     private final JsonDatabase database;
-    private final List<AbstractPaymentFactory> paymentFactories;
+    private final PaymentProcessor paymentProcessor;
+    private final NotificationService notificationService;
+    private final DonationCenter donationCenter;
 
-    public DonationService(ShelterModel model, JsonDatabase database,
-            List<AbstractPaymentFactory> paymentFactories) {
+    public DonationService(ShelterModel model, JsonDatabase database, PaymentProcessor paymentProcessor,
+            NotificationService notificationService, DonationCenter donationCenter) {
         this.model = model;
         this.database = database;
-        this.paymentFactories = paymentFactories;
+        this.paymentProcessor = paymentProcessor;
+        this.notificationService = notificationService;
+        this.donationCenter = donationCenter;
     }
 
     public List<String> supportedPaymentMethods() {
-        List<String> methods = new ArrayList<>();
-        for (AbstractPaymentFactory factory : paymentFactories) {
-            methods.add(factory.getPaymentMethod());
-        }
-        return methods;
+        return paymentProcessor.getMethods();
     }
 
     // The details a payment method needs, so the frontend can build its form.
     public List<String> requiredDetails(String paymentMethod) {
-        return List.of(requirePayment(paymentMethod).createPayment().getRequiredDetails());
+        paymentProcessor.selectMethod(paymentMethod);
+        return List.of(paymentProcessor.getRequiredDetails());
     }
 
     public Map<String, Object> make(int donorId, Map<String, Object> body) {
@@ -49,23 +53,14 @@ public class DonationService {
         String confirmation = null;
         String paymentMethod;
         if (type.equals("Money")) {
-            // STRATEGY: the chosen payment method decides which details are needed,
-            // how they are checked, and how the payment is processed.
-            paymentMethod = ServiceUtil.requireText(body, "paymentMethod", "Payment method");
-            PaymentStrategy payment = requirePayment(paymentMethod).createPayment();
-            String[] fields = payment.getRequiredDetails();
-            List<String> details = ModelMaps.textList(body, "details");
-            if (details.size() != fields.length) {
-                throw new IllegalArgumentException(
-                        "Payment details required: " + String.join(", ", fields) + ".");
-            }
-            for (int i = 0; i < fields.length; i++) {
-                if (!payment.isValidDetail(i, details.get(i))) {
-                    throw new IllegalArgumentException("Invalid " + fields[i] + ".");
-                }
-            }
-            confirmation = payment.pay(donor.getName(), amount, details.toArray(new String[0]));
-            paymentMethod = payment.getReference(details.toArray(new String[0]));
+            // STRATEGY: the payment context selects the method, checks the details
+            // and processes the payment; this service only passes the request on.
+            String method = ServiceUtil.requireText(body, "paymentMethod", "Payment method");
+            String[] details = ModelMaps.textList(body, "details").toArray(new String[0]);
+            paymentProcessor.selectMethod(method);
+            paymentProcessor.validate(details);
+            confirmation = paymentProcessor.process(donor.getName(), amount, details);
+            paymentMethod = paymentProcessor.getReference(details);
         } else {
             paymentMethod = "In-kind";
         }
@@ -74,13 +69,11 @@ public class DonationService {
         model.addDonation(donation);
         donor.addToTotal(amount);
 
-        // OBSERVER: the donor and every admin are attached and notified.
-        donation.attach(donor);
-        for (User admin : model.getUsersByRole("Admin")) {
-            donation.attach(admin);
-        }
-        donation.notifyObservers("Donation #" + donation.getId() + " received: " + type + ", "
-                + amount + " EGP from " + donor.getName() + ". Thank you!");
+        // OBSERVER: the long-lived subject alerts every subscribed admin.
+        donationCenter.donationReceived(donation);
+        // STRATEGY: the donor is thanked on their preferred channels.
+        notificationService.sendOnPreferredChannels(donor, "Thank you for donation #" + donation.getId()
+                + ": " + type + ", " + amount + " EGP. Your receipt is R-" + String.format("%04d", donation.getId()) + ".");
         database.save(model);
 
         Map<String, Object> result = new LinkedHashMap<>();
@@ -196,14 +189,6 @@ public class DonationService {
         return (Donor) user;
     }
 
-    private AbstractPaymentFactory requirePayment(String paymentMethod) {
-        for (AbstractPaymentFactory factory : paymentFactories) {
-            if (factory.getPaymentMethod().equals(paymentMethod)) {
-                return factory;
-            }
-        }
-        throw new IllegalArgumentException("Unknown payment method: " + paymentMethod);
-    }
 
     // The saved map plus the donor name for tables and searches.
     private Map<String, Object> enriched(Donation donation) {
