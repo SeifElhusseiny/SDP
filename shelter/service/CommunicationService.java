@@ -9,33 +9,28 @@ import shelter.database.JsonDatabase;
 import shelter.model.Animal;
 import shelter.model.ShelterModel;
 import shelter.model.User;
-import shelter.patterns.factory.strategy.AbstractNotificationFactory;
 import shelter.patterns.factory.user.AbstractUserFactory;
-import shelter.patterns.strategy.SocialMediaNotification;
+import shelter.patterns.strategy.NotificationService;
 
 // Admin communication tools: STRATEGY pattern (the same message can go out
 // through Email, SMS or Social media) plus social-media outreach posts.
 public class CommunicationService {
     private final ShelterModel model;
     private final JsonDatabase database;
-    private final List<AbstractNotificationFactory> notificationFactories;
+    private final NotificationService notificationService;
     private final List<AbstractUserFactory> userFactories;
 
     public CommunicationService(ShelterModel model, JsonDatabase database,
-            List<AbstractNotificationFactory> notificationFactories,
+            NotificationService notificationService,
             List<AbstractUserFactory> userFactories) {
         this.model = model;
         this.database = database;
-        this.notificationFactories = notificationFactories;
+        this.notificationService = notificationService;
         this.userFactories = userFactories;
     }
 
     public List<String> supportedChannels() {
-        List<String> channels = new ArrayList<>();
-        for (AbstractNotificationFactory factory : notificationFactories) {
-            channels.add(factory.getChannel());
-        }
-        return channels;
+        return notificationService.getChannels();
     }
 
     // Direct message to one user on one chosen channel.
@@ -44,7 +39,7 @@ public class CommunicationService {
         ServiceUtil.requireFound(user, "No user with that ID.");
         String channel = requireChannel(body);
         String message = ServiceUtil.requireText(body, "message", "Message");
-        user.notifyOnChannel(channel, message);
+        notificationService.sendOn(channel, user, message);
         database.save(model);
         return result(user.getName(), 1);
     }
@@ -61,7 +56,7 @@ public class CommunicationService {
         }
         String message = ServiceUtil.requireText(body, "message", "Message");
         for (User user : recipients) {
-            user.update(message);
+            notificationService.sendOnPreferredChannels(user, message);
         }
         database.save(model);
         return result("all " + role + "s", recipients.size());
@@ -76,7 +71,7 @@ public class CommunicationService {
         }
         String message = ServiceUtil.requireText(body, "message", "Message");
         for (User user : recipients) {
-            user.notifyOnChannel(channel, message);
+            notificationService.sendOn(channel, user, message);
         }
         database.save(model);
         return result(channel + " subscribers", recipients.size());
@@ -143,10 +138,10 @@ public class CommunicationService {
 
     // Publishes the post on the shelter page and notifies the subscribers.
     private int publish(String post) {
-        new SocialMediaNotification().postToPage(post);
+        System.out.println("[Shelter page] " + post);
         List<User> recipients = channelSubscribers("Social media");
         for (User recipient : recipients) {
-            recipient.notifyOnChannel("Social media", post);
+            notificationService.sendOn("Social media", recipient, post);
         }
         return recipients.size();
     }
