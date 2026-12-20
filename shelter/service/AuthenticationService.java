@@ -12,23 +12,23 @@ import java.util.Map;
 import shelter.model.ShelterModel;
 import shelter.model.User;
 import shelter.model.Validator;
-import shelter.patterns.factory.strategy.AbstractNotificationFactory;
 import shelter.patterns.factory.user.AbstractUserFactory;
 import shelter.patterns.strategy.AdminStrategy;
 import shelter.patterns.strategy.AdopterStrategy;
 import shelter.patterns.strategy.DonorStrategy;
+import shelter.patterns.strategy.NotificationService;
 import shelter.patterns.strategy.UserStrategy;
 import shelter.patterns.strategy.VolunteerStrategy;
 
 public class AuthenticationService {
     private final ShelterModel model;
-    private final List<AbstractNotificationFactory> notificationFactories;
+    private final NotificationService notificationService;
     private final Map<String, UserStrategy> strategies = new LinkedHashMap<>();
     private UserStrategy userStrategy;
 
-    public AuthenticationService(ShelterModel model, List<AbstractNotificationFactory> notificationFactories) {
+    public AuthenticationService(ShelterModel model, NotificationService notificationService) {
         this.model = model;
-        this.notificationFactories = notificationFactories;
+        this.notificationService = notificationService;
         registerStrategy(new AdminStrategy());
         registerStrategy(new VolunteerStrategy());
         registerStrategy(new AdopterStrategy());
@@ -108,11 +108,7 @@ public class AuthenticationService {
         if (channels == null || channels.isEmpty()) {
             throw new IllegalArgumentException("Select at least one notification channel.");
         }
-        List<String> supportedChannels = new java.util.ArrayList<>();
-        for (AbstractNotificationFactory factory : notificationFactories) {
-            supportedChannels.add(factory.getChannel());
-        }
-        if (!supportedChannels.containsAll(channels)) {
+        if (!notificationService.getChannels().containsAll(channels)) {
             throw new IllegalArgumentException("Select valid notification channels.");
         }
         User user = userFactory.createUser(model.nextUserId(), name, email, phone, channels, hash(password));

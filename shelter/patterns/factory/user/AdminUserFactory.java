@@ -4,11 +4,10 @@ import java.util.List;
 
 import shelter.model.Admin;
 import shelter.model.User;
-import shelter.patterns.factory.strategy.AbstractNotificationFactory;
 
 public class AdminUserFactory extends AbstractUserFactory {
-    public AdminUserFactory(List<AbstractNotificationFactory> notificationFactories) {
-        super(notificationFactories);
+    public AdminUserFactory() {
+        super();
     }
 
     @Override

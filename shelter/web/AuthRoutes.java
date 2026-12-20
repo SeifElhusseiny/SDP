@@ -8,8 +8,8 @@ import shelter.database.JsonDatabase;
 import shelter.database.ModelMaps;
 import shelter.model.ShelterModel;
 import shelter.model.User;
-import shelter.patterns.factory.strategy.AbstractNotificationFactory;
 import shelter.patterns.factory.user.AbstractUserFactory;
+import shelter.patterns.strategy.NotificationService;
 import shelter.service.AuthenticationService;
 import shelter.service.UserService;
 
@@ -20,10 +20,10 @@ public class AuthRoutes {
     }
 
     public static void register(Router router, ShelterModel model, JsonDatabase database,
-            List<AbstractNotificationFactory> notificationFactories,
+            NotificationService notificationService,
             List<AbstractUserFactory> userFactories,
             Sessions sessions, UserService users) {
-        AuthenticationService auth = new AuthenticationService(model, notificationFactories);
+        AuthenticationService auth = new AuthenticationService(model, notificationService);
 
         router.post("/api/auth/login", ctx -> {
             Map<String, Object> body = ctx.body();

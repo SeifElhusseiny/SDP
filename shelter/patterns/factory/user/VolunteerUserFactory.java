@@ -4,11 +4,10 @@ import java.util.List;
 
 import shelter.model.User;
 import shelter.model.Volunteer;
-import shelter.patterns.factory.strategy.AbstractNotificationFactory;
 
 public class VolunteerUserFactory extends AbstractUserFactory {
-    public VolunteerUserFactory(List<AbstractNotificationFactory> notificationFactories) {
-        super(notificationFactories);
+    public VolunteerUserFactory() {
+        super();
     }
 
     @Override
