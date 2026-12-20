@@ -122,10 +122,11 @@ public class JsonDatabase {
                     text(map, "email"), text(map, "phone"), textList(map, "channels"),
                     text(map, "passwordHash"));
             if (map.containsKey("emailNotifications") || map.containsKey("phoneNotifications")
-                    || map.containsKey("socialMediaNotifications")) {
+                    || map.containsKey("socialMediaNotifications") || map.containsKey("inAppNotifications")) {
                 user.setEmailNotifications(textList(map, "emailNotifications"));
                 user.setPhoneNotifications(textList(map, "phoneNotifications"));
                 user.setSocialMediaNotifications(textList(map, "socialMediaNotifications"));
+                user.setInAppNotifications(textList(map, "inAppNotifications"));
             } else {
                 user.setNotifications(textList(map, "notifications"));
             }

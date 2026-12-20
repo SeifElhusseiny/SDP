@@ -18,6 +18,6 @@ public class AdminUserFactory extends AbstractUserFactory {
 
     @Override
     protected User createUserInstance(int id, String name, String email, String phone, List<String> channels) {
-        return new Admin(id, name, email, phone, channels, getNotificationFactories());
+        return new Admin(id, name, email, phone, channels);
     }
 }
