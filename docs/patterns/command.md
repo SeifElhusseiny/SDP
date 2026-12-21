@@ -22,6 +22,17 @@ Each command stores what it needs to restore the table:
 A command whose `execute()` fails throws an exception, is not added to history,
 and does not change the table. A command cannot be executed twice, or undone before it runs.
 
+## Client: lookup tables
+
+`LookupService` keeps one `AdminInvoker`. Add, update and delete build the matching
+command and run it through the invoker, then save. Admin-only routes:
+- `POST /api/lookups/undo` undoes the newest change, saves, and returns the tables.
+  With an empty history it answers 409 `Nothing to undo.`
+- `GET /api/lookups/history` lists the changes, newest first.
+
+History is kept in memory, so it starts empty after a server restart.
+Test (run from an empty folder, it writes `data\`): `java -cp out LookupUndoTest`.
+
 To run the focused test after compiling the backend into `out`:
 
 ```powershell

@@ -17,6 +17,16 @@ public class LookupRoutes {
             ctx.ok(lookups.listAll());
         });
 
+        router.get("/api/lookups/history", ctx -> {
+            ctx.requireAdmin();
+            ctx.ok(lookups.history());
+        });
+
+        router.post("/api/lookups/undo", ctx -> {
+            ctx.requireAdmin();
+            ctx.ok(lookups.undo());
+        });
+
         router.get("/api/lookups/{table}", ctx -> {
             ctx.user();
             ctx.ok(lookups.listValues(ctx.path("table")));
