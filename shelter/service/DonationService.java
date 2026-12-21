@@ -14,7 +14,6 @@ import shelter.model.ShelterModel;
 import shelter.model.User;
 import shelter.patterns.facade.DonationFacade;
 import shelter.patterns.observer.DonationCenter;
-import shelter.patterns.strategy.NotificationService;
 import shelter.patterns.strategy.PaymentProcessor;
 
 public class DonationService {
@@ -24,13 +23,11 @@ public class DonationService {
     private final DonationFacade donationFacade;
 
     public DonationService(ShelterModel model, JsonDatabase database, PaymentProcessor paymentProcessor,
-                           NotificationService notificationService, DonationCenter donationCenter) {
+                           DonationFacade donationFacade) {
         this.model = model;
         this.database = database;
         this.paymentProcessor = paymentProcessor;
-        // FACADE: one object that hides the whole donation subsystem.
-        this.donationFacade = new DonationFacade(model, database, paymentProcessor,
-                notificationService, donationCenter);
+        this.donationFacade = donationFacade;
     }
 
     public List<String> supportedPaymentMethods() {

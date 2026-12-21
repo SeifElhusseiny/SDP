@@ -17,6 +17,7 @@ import shelter.model.ShelterModel;
 import shelter.patterns.adapter.PetPortalAdapter;
 import shelter.patterns.adapter.PetPortalApi;
 import shelter.patterns.factory.user.AbstractUserFactory;
+import shelter.patterns.facade.DonationFacade;
 import shelter.patterns.observer.DonationCenter;
 import shelter.patterns.strategy.NotificationService;
 import shelter.patterns.strategy.PaymentProcessor;
@@ -49,8 +50,10 @@ public class WebServer {
         Sessions sessions = new Sessions();
         UserService users = new UserService(model, database, userFactories, notificationService, donationCenter);
         AnimalService animals = new AnimalService(model, database);
-        DonationService donations = new DonationService(model, database, paymentProcessor,
+        // FACADE: one object that hides the whole donation subsystem, created here and handed in.
+        DonationFacade donationFacade = new DonationFacade(model, database, paymentProcessor,
                 notificationService, donationCenter);
+        DonationService donations = new DonationService(model, database, paymentProcessor, donationFacade);
         EventService events = new EventService(model, database, notificationService);
         AdoptionService adoptions = new AdoptionService(model, database, notificationService);
         LookupService lookups = new LookupService(model, database);
