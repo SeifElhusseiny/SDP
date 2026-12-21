@@ -14,6 +14,8 @@ import java.util.concurrent.Executors;
 
 import shelter.database.JsonDatabase;
 import shelter.model.ShelterModel;
+import shelter.patterns.adapter.PetPortalAdapter;
+import shelter.patterns.adapter.PetPortalApi;
 import shelter.patterns.factory.user.AbstractUserFactory;
 import shelter.patterns.observer.DonationCenter;
 import shelter.patterns.strategy.NotificationService;
@@ -54,7 +56,7 @@ public class WebServer {
         LookupService lookups = new LookupService(model, database);
         ReportService reports = new ReportService(model);
         CommunicationService communication = new CommunicationService(model, database,
-                notificationService, userFactories);
+                notificationService, userFactories, new PetPortalAdapter(new PetPortalApi()));
 
         Router router = new Router();
         AuthRoutes.register(router, model, database, notificationService, userFactories, sessions, users);
