@@ -11,6 +11,13 @@ import shelter.model.AdoptionRequest;
 import shelter.model.Animal;
 import shelter.model.CareRecord;
 import shelter.model.ShelterModel;
+import shelter.model.User;
+import shelter.patterns.proxy.AnimalRecord;
+import shelter.patterns.proxy.ProtectiveAnimalProxy;
+import shelter.patterns.template.AnimalCareTemplate;
+import shelter.patterns.template.CatCare;
+import shelter.patterns.template.DogCare;
+import shelter.patterns.template.GeneralCare;
 
 // View-agnostic animal operations. The web layer calls these methods with
 // values taken from request bodies; no user input is read here.
@@ -59,32 +66,35 @@ public class AnimalService {
     }
 
     // Only the provided fields are changed; missing fields keep their value.
-    public Map<String, Object> update(int id, Map<String, Object> body) {
+    // PROXY: every edit goes through ProtectiveAnimalProxy so role permissions
+    // are enforced in one place without calling Animal setters directly.
+    public Map<String, Object> update(int id, Map<String, Object> body, User currentUser) {
         Animal animal = requireAnimal(id);
+        AnimalRecord record = new ProtectiveAnimalProxy(animal, currentUser);
         if (body.containsKey("name")) {
-            animal.setName(ServiceUtil.requireText(body, "name", "Name"));
+            record.updateName(ServiceUtil.requireText(body, "name", "Name"));
         }
         if (body.containsKey("species")) {
-            animal.setSpecies(ServiceUtil.requireChoice(body, "species", model.getSpecies().getAll(), "Species"));
+            record.updateSpecies(ServiceUtil.requireChoice(body, "species", model.getSpecies().getAll(), "Species"));
         }
         if (body.containsKey("breed")) {
-            animal.setBreed(ModelMaps.text(body, "breed"));
+            record.updateBreed(ModelMaps.text(body, "breed"));
         }
         if (body.containsKey("age")) {
-            animal.setAge(ServiceUtil.requireInt(body, "age", 0, 40, "Age"));
+            record.updateAge(ServiceUtil.requireInt(body, "age", 0, 40, "Age"));
         }
         if (body.containsKey("healthStatus")) {
-            animal.setHealthStatus(ServiceUtil.requireChoice(body, "healthStatus",
+            record.updateHealthStatus(ServiceUtil.requireChoice(body, "healthStatus",
                     Arrays.asList(Animal.HEALTH), "Health status"));
         }
         if (body.containsKey("needs")) {
-            animal.setNeeds(ModelMaps.text(body, "needs"));
+            record.updateNeeds(ModelMaps.text(body, "needs"));
         }
         if (body.containsKey("icon")) {
-            animal.setIcon(ModelMaps.text(body, "icon"));
+            record.updateIcon(ModelMaps.text(body, "icon"));
         }
         if (body.containsKey("status")) {
-            animal.setStatus(ServiceUtil.requireChoice(body, "status", Arrays.asList(Animal.STATUSES), "Status"));
+            record.updateStatus(ServiceUtil.requireChoice(body, "status", Arrays.asList(Animal.STATUSES), "Status"));
         }
         database.save(model);
         return ModelMaps.animalToMap(animal);
@@ -110,6 +120,27 @@ public class AnimalService {
         return ModelMaps.animalToMap(animal);
     }
 
+    // TEMPLATE METHOD: selects the species-specific care routine and runs its fixed workflow.
+    public Map<String, Object> runCareRoutine(int id) {
+        Animal animal = requireAnimal(id);
+        AnimalCareTemplate routine = pickCareRoutine(animal.getSpecies());
+        List<CareRecord> added = routine.careForAnimal(animal);
+        database.save(model);
+        Map<String, Object> result = ModelMaps.animalToMap(animal);
+        result.put("addedCareRecords", toCareMaps(added));
+        return result;
+    }
+
+    private AnimalCareTemplate pickCareRoutine(String species) {
+        if ("Dog".equalsIgnoreCase(species)) {
+            return new DogCare();
+        }
+        if ("Cat".equalsIgnoreCase(species)) {
+            return new CatCare();
+        }
+        return new GeneralCare();
+    }
+
     public Map<String, Object> careHistory(int id) {
         Animal animal = requireAnimal(id);
         Map<String, Object> result = ModelMaps.animalToMap(animal);
@@ -132,8 +163,12 @@ public class AnimalService {
     }
 
     private List<Map<String, Object>> toCareMaps(Animal animal) {
+        return toCareMaps(animal.getCareRecords());
+    }
+
+    private List<Map<String, Object>> toCareMaps(List<CareRecord> records) {
         List<Map<String, Object>> care = new ArrayList<>();
-        for (CareRecord record : animal.getCareRecords()) {
+        for (CareRecord record : records) {
             Map<String, Object> recordMap = new java.util.LinkedHashMap<>();
             recordMap.put("item", record.getItem());
             recordMap.put("quantity", record.getQuantity());

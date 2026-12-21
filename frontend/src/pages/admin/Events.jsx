@@ -53,9 +53,15 @@ export default function AdminEvents() {
     setError("");
     const body = { ...form, capacity: Number(form.capacity) };
     try {
-      const created = await api.post("/api/events", body);
-      setEvents((current) => [...current, created]);
-      toast.success(`Event "${created.title}" created.`);
+      if (form.id) {
+        const updated = await api.put(`/api/events/${form.id}`, body);
+        setEvents((current) => current.map((row) => (row.id === updated.id ? updated : row)));
+        toast.success(`Event "${updated.title}" updated. Registered users notified. 💌`);
+      } else {
+        const created = await api.post("/api/events", body);
+        setEvents((current) => [...current, created]);
+        toast.success(`Event "${created.title}" created.`);
+      }
       setForm(null);
     } catch (exception) {
       setError(exception.message);
@@ -149,6 +155,7 @@ export default function AdminEvents() {
               </p>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 <Button size="sm" variant="ghost" onClick={() => openDetail(event)}>Manage</Button>
+                <Button size="sm" variant="ghost" onClick={() => { setError(""); setForm({ ...event, capacity: String(event.capacity) }); }}>Edit</Button>
                 <Button size="sm" variant="subtle" onClick={() => sendReminder(event)}>Remind</Button>
                 <Button size="sm" variant="danger" onClick={() => cancelEvent(event)}>Cancel</Button>
               </div>
@@ -157,7 +164,7 @@ export default function AdminEvents() {
         </div>
       )}
 
-      <Modal open={!!form} onClose={() => setForm(null)} title="Create event" wide>
+      <Modal open={!!form} onClose={() => setForm(null)} title={form?.id ? `Edit ${form.title}` : "Create event"} wide>
         {form && (
           <form onSubmit={save} className="space-y-4">
             <Input label="Title" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} required />
@@ -175,7 +182,7 @@ export default function AdminEvents() {
               {options.skills.map((skill) => <option key={skill}>{skill}</option>)}
             </Select>
             <ErrorText>{error}</ErrorText>
-            <Button type="submit" className="w-full">Create event</Button>
+            <Button type="submit" className="w-full">{form.id ? "Save changes" : "Create event"}</Button>
           </form>
         )}
       </Modal>

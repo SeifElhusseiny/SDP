@@ -3,8 +3,19 @@ import { Link } from "react-router-dom";
 import { api } from "../../api/client";
 import { Badge, Button, Card, EmptyState, Spinner } from "../../components/ui";
 
-// The adopter's own requests with their status.
-const TIMELINE = ["Pending", "Approved", "Rejected"];
+// The adopter's own requests with their lifecycle timeline (Pending -> Approved -> Completed, or Rejected).
+const TIMELINE = ["Pending", "Approved", "Completed"];
+
+function stepColor(status, step) {
+  if (status === "Rejected") {
+    return step === "Pending" ? "bg-rose-400" : "bg-cream-200";
+  }
+  const order = { Pending: 0, Approved: 1, Completed: 2 };
+  const current = order[status] ?? -1;
+  const target = order[step] ?? 99;
+  if (target > current) return "bg-cream-200";
+  return status === "Completed" ? "bg-violet-500" : "bg-accent-400";
+}
 
 export default function MyRequests() {
   const [requests, setRequests] = useState(null);
@@ -51,16 +62,16 @@ export default function MyRequests() {
                 </div>
               </div>
               <div className="mt-3 flex gap-1.5">
-                {TIMELINE.map((step) => (
-                  <div
-                    key={step}
-                    className={`h-1.5 flex-1 rounded-full ${
-                      request.status === step || (request.status === "Approved" && step === "Pending") || (request.status === "Rejected" && step === "Pending")
-                        ? request.status === "Rejected" ? "bg-rose-400" : "bg-accent-400"
-                        : "bg-cream-200"
-                    }`}
-                    title={step}
-                  />
+                {(request.status === "Rejected" ? ["Pending", "Rejected"] : TIMELINE).map((step) => (
+                  <div key={step} className="flex-1">
+                    <div
+                      className={`h-1.5 rounded-full ${
+                        request.status === "Rejected" ? "bg-rose-400" : stepColor(request.status, step)
+                      }`}
+                      title={step}
+                    />
+                    <p className="mt-1 text-[10px] font-bold text-stone-400">{step}</p>
+                  </div>
                 ))}
               </div>
             </Card>

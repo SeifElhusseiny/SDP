@@ -37,6 +37,7 @@ const BADGE_STYLES = {
   Recovering: "bg-sky-100 text-sky-800",
   Pending: "bg-amber-100 text-amber-800",
   Approved: "bg-accent-100 text-accent-800",
+  Completed: "bg-violet-100 text-violet-800",
   Rejected: "bg-rose-100 text-rose-700",
 };
 

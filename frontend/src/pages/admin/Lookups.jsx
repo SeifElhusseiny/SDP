@@ -1,16 +1,28 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { useToast } from "../../context/ToastContext";
-import { Button, Card, EmptyState, Input, Spinner, Tabs } from "../../components/ui";
+import { Button, Card, EmptyState, Spinner, Tabs } from "../../components/ui";
 
-// Lookup table editors — the shelter's reference data (species, skills…).
+// Lookup table editors — the shelter's reference data (species, skills…),
+// with Command pattern Undo and action history.
 export default function AdminLookups() {
   const toast = useToast();
   const [tables, setTables] = useState(null);
   const [tab, setTab] = useState(null);
+  const [history, setHistory] = useState([]);
   const [newValue, setNewValue] = useState("");
   const [editingIndex, setEditingIndex] = useState(null);
   const [editingValue, setEditingValue] = useState("");
+  const [undoBusy, setUndoBusy] = useState(false);
+
+  const loadHistory = useCallback(async () => {
+    try {
+      const items = await api.get("/api/lookups/history");
+      setHistory(Array.isArray(items) ? items : items?.history || []);
+    } catch {
+      setHistory([]);
+    }
+  }, []);
 
   useEffect(() => {
     api
@@ -20,7 +32,8 @@ export default function AdminLookups() {
         setTab(Object.keys(data)[0]);
       })
       .catch((exception) => toast.error(exception.message));
-  }, [toast]);
+    loadHistory();
+  }, [toast, loadHistory]);
 
   if (!tables || !tab) return <Spinner />;
 
@@ -31,15 +44,38 @@ export default function AdminLookups() {
       const updated = await promise;
       setTables((current) => ({ ...current, [tab]: updated }));
       toast.success(message);
+      loadHistory();
     } catch (exception) {
       toast.error(exception.message);
     }
   }
 
+  async function handleUndo() {
+    setUndoBusy(true);
+    try {
+      await api.post("/api/lookups/undo");
+      const refreshed = await api.get("/api/lookups");
+      setTables(refreshed);
+      await loadHistory();
+      toast.success("Last lookup change undone.");
+    } catch (exception) {
+      toast.error(exception.message);
+    } finally {
+      setUndoBusy(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="mb-1 text-2xl font-extrabold">⚙️ Lookup tables</h1>
-      <p className="mb-5 text-sm text-stone-500">The reference lists used across the whole app</p>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="mb-1 text-2xl font-extrabold">⚙️ Lookup tables</h1>
+          <p className="text-sm text-stone-500">The reference lists used across the whole app</p>
+        </div>
+        <Button variant="ghost" onClick={handleUndo} disabled={undoBusy}>
+          ↩ {undoBusy ? "Undoing…" : "Undo last action"}
+        </Button>
+      </div>
 
       <Tabs tabs={Object.keys(tables)} active={tab} onChange={(next) => { setTab(next); setEditingIndex(null); setNewValue(""); }} />
 
@@ -88,6 +124,24 @@ export default function AdminLookups() {
                     </span>
                   </>
                 )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card className="mt-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-extrabold">🕒 Action history (Command)</h2>
+          <span className="text-xs font-bold text-stone-400">{history.length} action(s)</span>
+        </div>
+        {history.length === 0 ? (
+          <p className="text-sm text-stone-400">No lookup changes recorded in this session yet.</p>
+        ) : (
+          <ul className="space-y-1.5">
+            {[...history].reverse().map((entry, index) => (
+              <li key={index} className="rounded-xl bg-cream-50 px-3.5 py-2 text-sm text-stone-600 ring-1 ring-cream-200">
+                {typeof entry === "string" ? entry : entry.description || JSON.stringify(entry)}
               </li>
             ))}
           </ul>
