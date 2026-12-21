@@ -21,8 +21,6 @@ public class DonationService {
     private final ShelterModel model;
     private final JsonDatabase database;
     private final PaymentProcessor paymentProcessor;
-    private final NotificationService notificationService;
-    private final DonationCenter donationCenter;
     private final DonationFacade donationFacade;
 
     public DonationService(ShelterModel model, JsonDatabase database, PaymentProcessor paymentProcessor,
@@ -30,8 +28,6 @@ public class DonationService {
         this.model = model;
         this.database = database;
         this.paymentProcessor = paymentProcessor;
-        this.notificationService = notificationService;
-        this.donationCenter = donationCenter;
         // FACADE: one object that hides the whole donation subsystem.
         this.donationFacade = new DonationFacade(model, database, paymentProcessor,
                 notificationService, donationCenter);
