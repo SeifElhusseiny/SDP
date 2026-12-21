@@ -99,6 +99,20 @@ export default function AdminAnimals() {
     }
   }
 
+  async function runCareRoutine(animal) {
+    try {
+      const updated = await api.post(`/api/animals/${animal.id}/care-routine`);
+      setAnimals((current) => current.map((row) => (row.id === updated.id ? updated : row)));
+      if (care?.animal?.id === updated.id) {
+        setCare({ animal: updated, records: updated.careRecords });
+      }
+      const addedCount = updated.addedCareRecords?.length ?? 4;
+      toast.success(`Care routine finished for ${updated.name} (+${addedCount} records, health: ${updated.healthStatus}).`);
+    } catch (exception) {
+      toast.error(exception.message);
+    }
+  }
+
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -122,9 +136,10 @@ export default function AdminAnimals() {
               animal={animal}
               onClick={() => openEdit(animal)}
               action={
-                <div className="flex gap-1.5">
+                <div className="flex flex-wrap gap-1.5">
                   <Button size="sm" variant="ghost" onClick={() => openEdit(animal)}>Edit</Button>
                   <Button size="sm" variant="subtle" onClick={() => openCare(animal)}>Care</Button>
+                  <Button size="sm" variant="secondary" onClick={() => runCareRoutine(animal)}>Routine</Button>
                   <Button size="sm" variant="danger" onClick={() => setDeleteTarget(animal)}>Delete</Button>
                 </div>
               }
@@ -193,6 +208,17 @@ export default function AdminAnimals() {
       <Drawer open={!!care} onClose={() => setCare(null)} title={`Care records — ${care?.animal?.name}`} wide>
         {care && (
           <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-50 px-4 py-3 ring-1 ring-brand-200">
+              <div className="text-sm">
+                <p className="font-extrabold text-brand-700">🩺 Species care routine (Template Method)</p>
+                <p className="text-xs text-stone-500">
+                  Runs examine → {care.animal.species} treatment → food → health status update
+                </p>
+              </div>
+              <Button size="sm" variant="primary" onClick={() => runCareRoutine(care.animal)}>
+                Run care routine
+              </Button>
+            </div>
             <Card className="bg-cream-50">
               <form onSubmit={addCare} className="flex flex-wrap items-end gap-3">
                 <div className="min-w-40 flex-1">
