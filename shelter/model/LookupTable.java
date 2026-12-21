@@ -25,6 +25,15 @@ public class LookupTable {
         return true;
     }
 
+    // Puts a value back at an exact position (used to undo a removal).
+    public boolean insert(int index, String value) {
+        if (index < 0 || index > values.size() || value == null || value.isEmpty() || values.contains(value)) {
+            return false;
+        }
+        values.add(index, value);
+        return true;
+    }
+
     // Replaces all values (used when loading from the database).
     public void setValues(List<String> newValues) {
         values.clear();
