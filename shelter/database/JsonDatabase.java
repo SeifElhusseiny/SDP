@@ -21,7 +21,6 @@ import shelter.model.LookupTable;
 import shelter.model.ShelterModel;
 import shelter.model.User;
 import shelter.model.Volunteer;
-import shelter.patterns.factory.decorator.AbstractPackageAddonFactory;
 import shelter.patterns.factory.user.AbstractUserFactory;
 
 import static shelter.database.ModelMaps.*;
@@ -55,7 +54,7 @@ public class JsonDatabase {
         }
     }
 
-    public static JsonDatabase getInstance() {
+    public static synchronized JsonDatabase getInstance() {
         if (instance == null) {
             instance = new JsonDatabase();
         }
@@ -112,8 +111,7 @@ public class JsonDatabase {
 
     // ============================== LOAD ==============================
 
-    public void load(ShelterModel model, List<AbstractUserFactory> userFactories,
-            List<AbstractPackageAddonFactory> addonFactories) {
+    public void load(ShelterModel model, List<AbstractUserFactory> userFactories) {
         // Users first, because donations, events and adoptions point to users.
         for (Map<String, Object> map : readList(USERS)) {
             String role = text(map, "role");
@@ -122,12 +120,13 @@ public class JsonDatabase {
                     text(map, "email"), text(map, "phone"), textList(map, "channels"),
                     text(map, "passwordHash"));
             if (map.containsKey("emailNotifications") || map.containsKey("phoneNotifications")
-                    || map.containsKey("socialMediaNotifications")) {
+                    || map.containsKey("socialMediaNotifications") || map.containsKey("inAppNotifications")) {
                 user.setEmailNotifications(textList(map, "emailNotifications"));
                 user.setPhoneNotifications(textList(map, "phoneNotifications"));
                 user.setSocialMediaNotifications(textList(map, "socialMediaNotifications"));
+                user.setInAppNotifications(textList(map, "inAppNotifications"));
             } else {
-                user.setNotifications(textList(map, "notifications"));
+                user.setInAppNotifications(textList(map, "notifications"));
             }
             if (user instanceof Donor) {
                 ((Donor) user).setTotalDonated(decimal(map, "totalDonated"));
@@ -195,7 +194,7 @@ public class JsonDatabase {
             if (adopter instanceof Adopter && animal != null) {
                 // DECORATOR: the package is rebuilt from the saved add-on names.
                 AdoptionRequest request = new AdoptionRequest(number(map, "id"), (Adopter) adopter, animal,
-                        textList(map, "addOns"), addonFactories);
+                        textList(map, "addOns"));
                 request.setStatus(text(map, "status"));
                 model.addAdoption(request);
             }

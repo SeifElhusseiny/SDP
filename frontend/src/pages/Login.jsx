@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { Button, ErrorText, Input } from "../components/ui";
+import { Button, ErrorText, Input, Select } from "../components/ui";
+
+const LOGIN_ROLES = ["", "Admin", "Volunteer", "Adopter", "Donor"];
 
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [role, setRole] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -16,8 +19,8 @@ export default function Login() {
     setError("");
     setBusy(true);
     try {
-      const user = await login(email, password);
-      navigate({ Admin: "/admin", Adopter: "/adopter", Donor: "/donor", Volunteer: "/volunteer" }[user.role] || "/");
+      const user = await login(email, password, role);
+      navigate(user.landingRoute || "/");
     } catch (exception) {
       setError(exception.message);
     } finally {
@@ -34,6 +37,13 @@ export default function Login() {
           <p className="text-sm text-stone-500">Log in to your PawKind account</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-cream-200">
+          <Select label="Role (optional)" value={role} onChange={(event) => setRole(event.target.value)}>
+            {LOGIN_ROLES.map((option) => (
+              <option key={option || "auto"} value={option}>
+                {option || "Detect from account"}
+              </option>
+            ))}
+          </Select>
           <Input
             label="Email"
             type="email"

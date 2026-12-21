@@ -11,16 +11,21 @@ import shelter.model.ShelterModel;
 import shelter.model.User;
 import shelter.model.Volunteer;
 import shelter.patterns.observer.Observer;
+import shelter.patterns.strategy.NotificationService;
 
-// Events: OBSERVER pattern - registered users are attached and notified of
-// changes, cancellations and reminders.
+// Events. OBSERVER: registered users are attached to the event (the subject)
+// and get its changes, cancellation and reminders in their in-app inbox.
+// STRATEGY: one-to-one confirmations (ticket, volunteer task) go through
+// NotificationService on the user's preferred channels.
 public class EventService {
     private final ShelterModel model;
     private final JsonDatabase database;
+    private final NotificationService notificationService;
 
-    public EventService(ShelterModel model, JsonDatabase database) {
+    public EventService(ShelterModel model, JsonDatabase database, NotificationService notificationService) {
         this.model = model;
         this.database = database;
+        this.notificationService = notificationService;
     }
 
     public List<String> supportedSkills() {
@@ -116,7 +121,7 @@ public class EventService {
         }
         event.attach(user);
         String ticket = event.getTicketNumber(user);
-        user.update("You are registered for \"" + event.getTitle() + "\" on " + event.getDate()
+        notificationService.sendOnPreferredChannels(user, "You are registered for \"" + event.getTitle() + "\" on " + event.getDate()
                 + ". Your ticket number is " + ticket + ".");
         database.save(model);
         Map<String, Object> result = new java.util.LinkedHashMap<>();
@@ -161,7 +166,7 @@ public class EventService {
         }
         String task = ServiceUtil.requireText(body, "task", "Task");
         event.assignVolunteer(volunteer, task);
-        volunteer.update("You are assigned to \"" + task + "\" at \"" + event.getTitle()
+        notificationService.sendOnPreferredChannels(volunteer, "You are assigned to \"" + task + "\" at \"" + event.getTitle()
                 + "\" on " + event.getDate() + ".");
         database.save(model);
         Map<String, Object> result = new java.util.LinkedHashMap<>();

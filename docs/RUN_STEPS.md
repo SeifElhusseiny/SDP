@@ -99,6 +99,19 @@ javac -d out $(find shelter -name "*.java" -print)
 cd frontend && npm run build && cd ..
 ```
 
+To check adoption notification persistence on Windows, first compile the backend,
+then run this test from the project root:
+
+```powershell
+javac -cp out -d out tests\AdoptionNotificationPersistenceTest.java
+$classes = (Resolve-Path .\out).Path
+$testDir = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+Push-Location $testDir.FullName
+try { java -cp $classes AdoptionNotificationPersistenceTest } finally { Pop-Location }
+```
+
+The test uses the temporary directory's `data` folder, not the application's data.
+
 ---
 
 ## 7. Frontend development mode (optional)

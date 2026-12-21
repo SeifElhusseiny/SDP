@@ -11,35 +11,30 @@ import shelter.model.Adopter;
 import shelter.model.AdoptionRequest;
 import shelter.model.Animal;
 import shelter.model.ShelterModel;
+import shelter.patterns.decorator.AddOns;
 import shelter.patterns.decorator.AdoptionPackage;
-import shelter.patterns.decorator.BasicAdoption;
-import shelter.patterns.factory.decorator.AbstractPackageAddonFactory;
+import shelter.patterns.strategy.NotificationService;
 
-// Adoptions: DECORATOR pattern - a request wraps BasicAdoption with the
-// add-ons the adopter picked, and approve/reject notify the adopter.
+// Adoptions: DECORATOR pattern - AddOns wraps BasicAdoption with the add-ons the adopter picked.
+// STRATEGY pattern - after approve/reject the message goes out on the adopter's preferred channels.
 public class AdoptionService {
     private final ShelterModel model;
     private final JsonDatabase database;
-    private final List<AbstractPackageAddonFactory> addonFactories;
+    private final NotificationService notifications;
 
-    public AdoptionService(ShelterModel model, JsonDatabase database,
-            List<AbstractPackageAddonFactory> addonFactories) {
+    public AdoptionService(ShelterModel model, JsonDatabase database, NotificationService notifications) {
         this.model = model;
         this.database = database;
-        this.addonFactories = addonFactories;
+        this.notifications = notifications;
     }
 
     public List<String> supportedAddOns() {
-        List<String> names = new ArrayList<>();
-        for (AbstractPackageAddonFactory factory : addonFactories) {
-            names.add(factory.getAddonName());
-        }
-        return names;
+        return AddOns.names();
     }
 
     // Live price preview for the adoption wizard (no request is created).
     public Map<String, Object> packagePreview(List<String> addOns) {
-        AdoptionPackage adoptionPackage = buildPackage(addOns);
+        AdoptionPackage adoptionPackage = AddOns.build(addOns);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("description", adoptionPackage.getDescription());
         result.put("cost", adoptionPackage.getCost());
@@ -82,8 +77,7 @@ public class AdoptionService {
                 throw new IllegalArgumentException("Unknown adoption add-on: " + addOn);
             }
         }
-        AdoptionRequest request = new AdoptionRequest(model.nextAdoptionId(), adopter, animal, addOns,
-                addonFactories);
+        AdoptionRequest request = new AdoptionRequest(model.nextAdoptionId(), adopter, animal, addOns);
         model.addAdoption(request);
         database.save(model);
         return enriched(request);
@@ -98,6 +92,8 @@ public class AdoptionService {
             throw new IllegalStateException(request.getAnimal().getName() + " is no longer available.");
         }
         request.approve();
+        notifications.sendOnPreferredChannels(request.getAdopter(), "Your adoption of " + request.getAnimal().getName()
+                + " was approved! Total: " + request.getAdoptionPackage().getCost() + " EGP");
         database.save(model);
         return enriched(request);
     }
@@ -108,6 +104,8 @@ public class AdoptionService {
             throw new IllegalStateException("This request is already " + request.getStatus() + ".");
         }
         request.reject();
+        notifications.sendOnPreferredChannels(request.getAdopter(),
+                "Sorry, your adoption request for " + request.getAnimal().getName() + " was rejected.");
         database.save(model);
         return enriched(request);
     }
@@ -133,25 +131,6 @@ public class AdoptionService {
             throw new IllegalArgumentException("That ID is not an adopter.");
         }
         return (Adopter) user;
-    }
-
-    // DECORATOR: start with a basic adoption and wrap each add-on around it.
-    private AdoptionPackage buildPackage(List<String> addOns) {
-        AdoptionPackage adoptionPackage = new BasicAdoption();
-        for (String addOn : addOns) {
-            AbstractPackageAddonFactory factory = findAddonFactory(addOn);
-            adoptionPackage = factory.addTo(adoptionPackage);
-        }
-        return adoptionPackage;
-    }
-
-    private AbstractPackageAddonFactory findAddonFactory(String addonName) {
-        for (AbstractPackageAddonFactory factory : addonFactories) {
-            if (factory.getAddonName().equals(addonName)) {
-                return factory;
-            }
-        }
-        throw new IllegalArgumentException("Unknown adoption add-on: " + addonName);
     }
 
     private Map<String, Object> enriched(AdoptionRequest request) {

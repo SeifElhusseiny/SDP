@@ -113,7 +113,7 @@ public class Ctx {
         return sessions.find(cookie(Sessions.COOKIE_NAME));
     }
 
-    // The logged-in user; every protected endpoint must call this.
+    // The logged-in user; every authenticated endpoint must call this.
     public User user() {
         User user = userOrNull();
         if (user == null) {

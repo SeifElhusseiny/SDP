@@ -14,10 +14,10 @@ import java.util.concurrent.Executors;
 
 import shelter.database.JsonDatabase;
 import shelter.model.ShelterModel;
-import shelter.patterns.factory.decorator.AbstractPackageAddonFactory;
-import shelter.patterns.factory.strategy.AbstractNotificationFactory;
-import shelter.patterns.factory.strategy.AbstractPaymentFactory;
 import shelter.patterns.factory.user.AbstractUserFactory;
+import shelter.patterns.observer.DonationCenter;
+import shelter.patterns.strategy.NotificationService;
+import shelter.patterns.strategy.PaymentProcessor;
 import shelter.service.AdoptionService;
 import shelter.service.AnimalService;
 import shelter.service.CommunicationService;
@@ -26,15 +26,6 @@ import shelter.service.EventService;
 import shelter.service.LookupService;
 import shelter.service.ReportService;
 import shelter.service.UserService;
-import shelter.web.AdoptionRoutes;
-import shelter.web.AnimalRoutes;
-import shelter.web.AuthRoutes;
-import shelter.web.CommunicationRoutes;
-import shelter.web.DonationRoutes;
-import shelter.web.EventRoutes;
-import shelter.web.LookupRoutes;
-import shelter.web.ReportRoutes;
-import shelter.web.UserRoutes;
 
 // The web application: starts the JDK's built-in HTTP server, wires the
 // services, registers the REST API routes and serves the built frontend.
@@ -49,23 +40,24 @@ public class WebServer {
 
     public static void start(ShelterModel model, JsonDatabase database,
             List<AbstractUserFactory> userFactories,
-            List<AbstractNotificationFactory> notificationFactories,
-            List<AbstractPaymentFactory> paymentFactories,
-            List<AbstractPackageAddonFactory> addonFactories) throws IOException {
+            NotificationService notificationService,
+            PaymentProcessor paymentProcessor,
+            DonationCenter donationCenter) throws IOException {
 
         Sessions sessions = new Sessions();
-        UserService users = new UserService(model, database, userFactories, notificationFactories);
+        UserService users = new UserService(model, database, userFactories, notificationService, donationCenter);
         AnimalService animals = new AnimalService(model, database);
-        DonationService donations = new DonationService(model, database, paymentFactories);
-        EventService events = new EventService(model, database);
-        AdoptionService adoptions = new AdoptionService(model, database, addonFactories);
+        DonationService donations = new DonationService(model, database, paymentProcessor,
+                notificationService, donationCenter);
+        EventService events = new EventService(model, database, notificationService);
+        AdoptionService adoptions = new AdoptionService(model, database, notificationService);
         LookupService lookups = new LookupService(model, database);
         ReportService reports = new ReportService(model);
         CommunicationService communication = new CommunicationService(model, database,
-                notificationFactories, userFactories);
+                notificationService, userFactories);
 
         Router router = new Router();
-        AuthRoutes.register(router, model, database, notificationFactories, userFactories, sessions, users);
+        AuthRoutes.register(router, model, database, notificationService, userFactories, sessions, users);
         AnimalRoutes.register(router, animals);
         UserRoutes.register(router, users);
         DonationRoutes.register(router, donations);

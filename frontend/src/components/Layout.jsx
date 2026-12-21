@@ -13,6 +13,7 @@ const MENUS = {
     { to: "/admin/lookups", icon: "⚙️", label: "Lookup tables" },
     { to: "/admin/communication", icon: "💬", label: "Communication" },
     { to: "/admin/reports", icon: "📈", label: "Reports" },
+    { to: "/notifications", icon: "🔔", label: "Notifications" },
   ],
   Adopter: [
     { to: "/adopter", icon: "🔍", label: "Browse pets", end: true },
@@ -46,6 +47,11 @@ export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const menu = MENUS[user?.role] || [];
+  const notificationCount =
+    (user?.inAppNotifications?.length || 0) +
+    (user?.emailNotifications?.length || 0) +
+    (user?.phoneNotifications?.length || 0) +
+    (user?.socialMediaNotifications?.length || 0);
 
   async function handleLogout() {
     await logout();
@@ -70,13 +76,28 @@ export default function Layout() {
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold transition ${
+                `flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${
                   isActive ? "bg-brand-500 text-white shadow-sm" : "text-stone-600 hover:bg-cream-100"
                 }`
               }
             >
-              <span>{item.icon}</span>
-              {item.label}
+              {({ isActive }) => (
+                <>
+                  <span className="flex items-center gap-2.5">
+                    <span>{item.icon}</span>
+                    {item.label}
+                  </span>
+                  {item.to === "/notifications" && notificationCount > 0 && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
+                        isActive ? "bg-white/20 text-white" : "bg-brand-100 text-brand-700"
+                      }`}
+                    >
+                      {notificationCount}
+                    </span>
+                  )}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>

@@ -39,6 +39,7 @@ public final class ModelMaps {
         map.put("emailNotifications", user.getEmailNotifications());
         map.put("phoneNotifications", user.getPhoneNotifications());
         map.put("socialMediaNotifications", user.getSocialMediaNotifications());
+        map.put("inAppNotifications", user.getInAppNotifications());
         if (user instanceof Donor) {
             map.put("totalDonated", ((Donor) user).getTotalDonated());
         } else if (user instanceof Volunteer) {

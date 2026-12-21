@@ -8,8 +8,8 @@ import shelter.database.JsonDatabase;
 import shelter.database.ModelMaps;
 import shelter.model.ShelterModel;
 import shelter.model.User;
-import shelter.patterns.factory.strategy.AbstractNotificationFactory;
 import shelter.patterns.factory.user.AbstractUserFactory;
+import shelter.patterns.strategy.NotificationService;
 import shelter.service.AuthenticationService;
 import shelter.service.UserService;
 
@@ -20,24 +20,27 @@ public class AuthRoutes {
     }
 
     public static void register(Router router, ShelterModel model, JsonDatabase database,
-            List<AbstractNotificationFactory> notificationFactories,
+            NotificationService notificationService,
             List<AbstractUserFactory> userFactories,
             Sessions sessions, UserService users) {
-        AuthenticationService auth = new AuthenticationService(model, notificationFactories);
+        AuthenticationService auth = new AuthenticationService(model, notificationService);
 
         router.post("/api/auth/login", ctx -> {
             Map<String, Object> body = ctx.body();
             String email = ModelMaps.text(body, "email").trim();
             String password = ModelMaps.text(body, "password");
+            String role = ModelMaps.text(body, "role").trim();
             if (email.isEmpty() || password.isEmpty()) {
                 throw new ApiError(400, "Email and password are required.");
             }
             try {
-                User user = auth.login(email, password.toCharArray());
+                User user = auth.login(email, password.toCharArray(), role);
                 ctx.cookieValue(Sessions.COOKIE_NAME, sessions.create(user), 60 * 60 * 24 * 7);
-                ctx.ok(ModelMaps.userToPublicMap(user));
+                Map<String, Object> response = ModelMaps.userToPublicMap(user);
+                response.putAll(auth.loginMetadata(user));
+                ctx.ok(response);
             } catch (IllegalArgumentException exception) {
-                // Wrong credentials must answer 401, not 400.
+                // Wrong credentials or role mismatch must answer 401, not 400.
                 throw ApiError.unauthorized(exception.getMessage());
             }
         });
@@ -73,7 +76,9 @@ public class AuthRoutes {
             if (user == null) {
                 throw ApiError.unauthorized("Please log in.");
             }
-            ctx.ok(ModelMaps.userToPublicMap(user));
+            Map<String, Object> response = ModelMaps.userToPublicMap(user);
+            response.putAll(auth.loginMetadata(user));
+            ctx.ok(response);
         });
 
         // Kept for reference by the options endpoint: the roles the UI may show.
