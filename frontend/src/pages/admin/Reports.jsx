@@ -40,7 +40,7 @@ export default function AdminReports() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon="🐾" value={report.animals.total} label="Animals" tone="brand" />
-        <StatCard icon="❤️" value={`${report.adoptions.approved}/${report.adoptions.total}`} label="Adoptions approved" tone="accent" />
+        <StatCard icon="❤️" value={`${report.adoptions.approved + (report.adoptions.completed || 0)}/${report.adoptions.total}`} label="Adoptions approved" tone="accent" />
         <StatCard icon="💛" value={`${report.donations.moneyTotal} EGP`} label="Money donations" tone="sky" />
         <StatCard icon="⏱️" value={report.volunteers.totalHours} label="Volunteer hours" tone="violet" />
       </div>

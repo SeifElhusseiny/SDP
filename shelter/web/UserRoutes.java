@@ -43,8 +43,12 @@ public class UserRoutes {
         });
 
         router.post("/api/users/{id}/hours", ctx -> {
-            ctx.requireAdmin();
-            ctx.ok(users.logHours(ctx.pathInt("id"), ctx.body()));
+            User user = ctx.user();
+            int id = ctx.pathInt("id");
+            if (!"Admin".equals(user.getRole()) && user.getId() != id) {
+                throw ApiError.forbidden("You can only log your own volunteer hours.");
+            }
+            ctx.ok(users.logHours(id, ctx.body()));
         });
 
         router.get("/api/users/{id}/certificate", ctx -> {
