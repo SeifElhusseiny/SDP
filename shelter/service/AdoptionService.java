@@ -92,9 +92,9 @@ public class AdoptionService {
             throw new IllegalStateException(request.getAnimal().getName() + " is no longer available.");
         }
         request.approve();
-        database.save(model);
         notifications.sendOnPreferredChannels(request.getAdopter(), "Your adoption of " + request.getAnimal().getName()
                 + " was approved! Total: " + request.getAdoptionPackage().getCost() + " EGP");
+        database.save(model);
         return enriched(request);
     }
 
@@ -104,9 +104,9 @@ public class AdoptionService {
             throw new IllegalStateException("This request is already " + request.getStatus() + ".");
         }
         request.reject();
-        database.save(model);
         notifications.sendOnPreferredChannels(request.getAdopter(),
                 "Sorry, your adoption request for " + request.getAnimal().getName() + " was rejected.");
+        database.save(model);
         return enriched(request);
     }
 
