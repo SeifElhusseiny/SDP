@@ -13,6 +13,8 @@ export default function AdminDonations() {
   const [donors, setDonors] = useState([]);
   const [options, setOptions] = useState(null);
   const [modal, setModal] = useState(null);
+  const [editModal, setEditModal] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [paymentFields, setPaymentFields] = useState([]);
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState(null);
@@ -80,6 +82,39 @@ export default function AdminDonations() {
     }
   }
 
+  function openEdit(donation) {
+    setError("");
+    setEditModal({ id: donation.id, type: donation.type, amount: String(donation.amount) });
+  }
+
+  async function saveEdit(event) {
+    event.preventDefault();
+    setError("");
+    try {
+      const updated = await api.put(`/api/donations/${editModal.id}`, {
+        type: editModal.type,
+        amount: Number(editModal.amount),
+      });
+      setDonations((current) => current.map((row) => (row.id === updated.id ? updated : row)));
+      setEditModal(null);
+      toast.success(`Donation #${updated.id} updated.`);
+    } catch (exception) {
+      setError(exception.message);
+    }
+  }
+
+  async function destroy() {
+    try {
+      await api.del(`/api/donations/${deleteTarget.id}`);
+      setDonations((current) => current.filter((row) => row.id !== deleteTarget.id));
+      toast.success(`Donation #${deleteTarget.id} deleted.`);
+    } catch (exception) {
+      toast.error(exception.message);
+    } finally {
+      setDeleteTarget(null);
+    }
+  }
+
   const moneyTypes = options.lookups["Donation types"];
 
   return (
@@ -118,9 +153,13 @@ export default function AdminDonations() {
                   <td className="px-4 py-3 font-extrabold text-brand-600">{donation.amount} EGP</td>
                   <td className="px-4 py-3 text-stone-500">{donation.paymentMethod}</td>
                   <td className="px-4 py-3 text-right">
-                    <Button size="sm" variant="ghost" onClick={async () => setReceipt((await api.get(`/api/donations/${donation.id}/receipt`)).receipt)}>
-                      Receipt
-                    </Button>
+                    <div className="flex justify-end gap-1.5">
+                      <Button size="sm" variant="ghost" onClick={async () => setReceipt((await api.get(`/api/donations/${donation.id}/receipt`)).receipt)}>
+                        Receipt
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => openEdit(donation)}>Edit</Button>
+                      <Button size="sm" variant="danger" onClick={() => setDeleteTarget(donation)}>Delete</Button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -189,6 +228,42 @@ export default function AdminDonations() {
         <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-xl bg-cream-100 p-4 text-xs">{receipt}</pre>
         <div className="mt-4 flex justify-end">
           <Button variant="ghost" onClick={() => setReceipt(null)}>Close</Button>
+        </div>
+      </Modal>
+
+      <Modal open={!!editModal} onClose={() => setEditModal(null)} title={`Edit donation #${editModal?.id}`}>
+        {editModal && (
+          <form onSubmit={saveEdit} className="space-y-4">
+            <Select
+              label="Donation type"
+              value={editModal.type}
+              onChange={(event) => setEditModal({ ...editModal, type: event.target.value })}
+            >
+              {moneyTypes.map((type) => <option key={type}>{type}</option>)}
+            </Select>
+            <Input
+              label="Amount (EGP)"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={editModal.amount}
+              onChange={(event) => setEditModal({ ...editModal, amount: event.target.value })}
+              required
+            />
+            <ErrorText>{error}</ErrorText>
+            <Button type="submit" className="w-full">Save changes</Button>
+          </form>
+        )}
+      </Modal>
+
+      <Modal open={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete donation?">
+        <p className="text-sm text-stone-600">
+          Really delete donation <b>#{deleteTarget?.id}</b> ({deleteTarget?.amount} EGP by {deleteTarget?.donorName})?
+          The donor's total will be adjusted automatically.
+        </p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+          <Button variant="danger" onClick={destroy}>Delete</Button>
         </div>
       </Modal>
     </div>

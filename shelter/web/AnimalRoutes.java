@@ -29,8 +29,12 @@ public class AnimalRoutes {
         });
 
         router.put("/api/animals/{id}", ctx -> {
-            ctx.requireAdmin();
-            ctx.ok(animals.update(ctx.pathInt("id"), ctx.body()));
+            shelter.model.User user = ctx.user();
+            try {
+                ctx.ok(animals.update(ctx.pathInt("id"), ctx.body(), user));
+            } catch (SecurityException exception) {
+                throw ApiError.forbidden(exception.getMessage());
+            }
         });
 
         router.delete("/api/animals/{id}", ctx -> {
@@ -45,6 +49,14 @@ public class AnimalRoutes {
                 throw ApiError.forbidden("Only admins and volunteers can record care.");
             }
             ctx.ok(animals.recordCare(ctx.pathInt("id"), ctx.body()));
+        });
+
+        router.post("/api/animals/{id}/care-routine", ctx -> {
+            shelter.model.User user = ctx.user();
+            if (!"Admin".equals(user.getRole()) && !"Volunteer".equals(user.getRole())) {
+                throw ApiError.forbidden("Only admins and volunteers can run a care routine.");
+            }
+            ctx.ok(animals.runCareRoutine(ctx.pathInt("id")));
         });
 
         router.get("/api/animals/{id}/care", ctx -> {

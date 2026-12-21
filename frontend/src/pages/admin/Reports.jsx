@@ -28,6 +28,10 @@ export default function AdminReports() {
     name: item,
     quantity,
   }));
+  const availableBySpeciesData = Object.entries(report.availableBySpecies || {}).map(([species, count]) => ({
+    name: species,
+    count,
+  }));
 
   return (
     <div>
@@ -91,6 +95,24 @@ export default function AdminReports() {
                   <YAxis tick={{ fontSize: 12 }} />
                   <Tooltip />
                   <Bar dataKey="quantity" fill="#14b8a6" radius={[8, 8, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </Card>
+
+        <Card>
+          <h2 className="mb-3 font-extrabold">🐶 Available animals by species</h2>
+          {availableBySpeciesData.length === 0 ? (
+            <EmptyState icon="🐾" title="No available animals yet" />
+          ) : (
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={availableBySpeciesData}>
+                  <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                  <Tooltip />
+                  <Bar dataKey="count" fill="#8b5cf6" radius={[8, 8, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
