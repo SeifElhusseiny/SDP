@@ -70,6 +70,9 @@ public class AnimalService {
     // are enforced in one place without calling Animal setters directly.
     public Map<String, Object> update(int id, Map<String, Object> body, User currentUser) {
         Animal animal = requireAnimal(id);
+        if (!"Admin".equals(currentUser.getRole()) && !"Volunteer".equals(currentUser.getRole())) {
+            throw new SecurityException("Only an Admin or Volunteer can edit an animal.");
+        }
         AnimalRecord record = new ProtectiveAnimalProxy(animal, currentUser);
         if (body.containsKey("name")) {
             record.updateName(ServiceUtil.requireText(body, "name", "Name"));
@@ -83,18 +86,19 @@ public class AnimalService {
         if (body.containsKey("age")) {
             record.updateAge(ServiceUtil.requireInt(body, "age", 0, 40, "Age"));
         }
+        if (body.containsKey("icon")) {
+            record.updateIcon(ModelMaps.text(body, "icon"));
+        }
+        if (body.containsKey("status")) {
+            record.updateStatus(ServiceUtil.requireChoice(body, "status", Arrays.asList(Animal.STATUSES), "Status"));
+        }
+        // Volunteer-allowed fields go last, so a refused field never leaves a half-applied edit.
         if (body.containsKey("healthStatus")) {
             record.updateHealthStatus(ServiceUtil.requireChoice(body, "healthStatus",
                     Arrays.asList(Animal.HEALTH), "Health status"));
         }
         if (body.containsKey("needs")) {
             record.updateNeeds(ModelMaps.text(body, "needs"));
-        }
-        if (body.containsKey("icon")) {
-            record.updateIcon(ModelMaps.text(body, "icon"));
-        }
-        if (body.containsKey("status")) {
-            record.updateStatus(ServiceUtil.requireChoice(body, "status", Arrays.asList(Animal.STATUSES), "Status"));
         }
         database.save(model);
         return ModelMaps.animalToMap(animal);
