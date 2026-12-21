@@ -3,8 +3,10 @@ package shelter.model;
 import java.util.ArrayList;
 import java.util.List;
 
-// The shelter's beneficiaries.
-public class Animal {
+import shelter.patterns.proxy.AnimalRecord;
+
+// The shelter's beneficiaries (PROXY RealSubject: implements AnimalRecord).
+public class Animal implements AnimalRecord {
     public static final String[] STATUSES = {"Available", "Under treatment", "Adopted"};
     public static final String[] HEALTH = {"Healthy", "Sick", "Injured", "Recovering"};
 
@@ -54,6 +56,26 @@ public class Animal {
     public void setAge(int age) { this.age = age; }
     public void setHealthStatus(String healthStatus) { this.healthStatus = healthStatus; }
     public void setStatus(String status) { this.status = status; }
+
+    // ---------- AnimalRecord (Proxy RealSubject) ----------
+    @Override
+    public String getInfo() { return toString(); }
+    @Override
+    public void updateName(String name) { setName(name); }
+    @Override
+    public void updateSpecies(String species) { setSpecies(species); }
+    @Override
+    public void updateBreed(String breed) { setBreed(breed); }
+    @Override
+    public void updateAge(int age) { setAge(age); }
+    @Override
+    public void updateHealthStatus(String healthStatus) { setHealthStatus(healthStatus); }
+    @Override
+    public void updateNeeds(String needs) { setNeeds(needs); }
+    @Override
+    public void updateStatus(String status) { setStatus(status); }
+    @Override
+    public void updateIcon(String icon) { setIcon(icon); }
 
     @Override
     public String toString() {
