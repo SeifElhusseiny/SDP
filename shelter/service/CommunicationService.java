@@ -4,11 +4,13 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import shelter.database.JsonDatabase;
 import shelter.model.Animal;
 import shelter.model.ShelterModel;
 import shelter.model.User;
+import shelter.patterns.adapter.AnimalListingPublisher;
 import shelter.patterns.factory.user.AbstractUserFactory;
 import shelter.patterns.strategy.NotificationService;
 
@@ -19,14 +21,17 @@ public class CommunicationService {
     private final JsonDatabase database;
     private final NotificationService notificationService;
     private final List<AbstractUserFactory> userFactories;
+    private final AnimalListingPublisher animalListingPublisher;
 
     public CommunicationService(ShelterModel model, JsonDatabase database,
             NotificationService notificationService,
-            List<AbstractUserFactory> userFactories) {
+            List<AbstractUserFactory> userFactories, AnimalListingPublisher animalListingPublisher) {
         this.model = model;
         this.database = database;
         this.notificationService = notificationService;
         this.userFactories = userFactories;
+        this.animalListingPublisher = Objects.requireNonNull(animalListingPublisher,
+                "Animal listing publisher cannot be null.");
     }
 
     public List<String> supportedChannels() {
@@ -91,6 +96,7 @@ public class CommunicationService {
         int delivered = 0;
         for (Animal animal : model.getAllAnimals()) {
             if (animal.getStatus().equals("Available")) {
+                animalListingPublisher.publish(animal);
                 delivered += publish("Meet " + animal.getName() + ", a " + animal.getAge() + "-year-old "
                         + animal.getBreed() + " (" + animal.getSpecies()
                         + ") looking for a loving home! #AdoptDontShop");

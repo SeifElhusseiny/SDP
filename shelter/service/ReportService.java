@@ -64,7 +64,9 @@ public class ReportService {
         double fees = 0;
         for (AdoptionRequest request : model.getAllAdoptions()) {
             switch (request.getStatus()) {
+                // A completed adoption was approved first, so it counts here too.
                 case "Approved":
+                case "Completed":
                     approved++;
                     fees += request.getAdoptionPackage().getCost();
                     break;
