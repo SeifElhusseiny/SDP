@@ -11,6 +11,8 @@ import shelter.model.Event;
 import shelter.model.ShelterModel;
 import shelter.model.User;
 import shelter.model.Volunteer;
+import shelter.patterns.iterator.AnimalCollection;
+import shelter.patterns.iterator.AnimalIterator;
 
 // Monitoring and evaluating the impact of the shelter's programs.
 // Read-only: no persistence happens here.
@@ -29,6 +31,7 @@ public class ReportService {
         report.put("volunteers", volunteerReport());
         report.put("events", eventReport());
         report.put("care", careReport());
+        report.put("availableBySpecies", availableBySpeciesReport());
         return report;
     }
 
@@ -36,7 +39,9 @@ public class ReportService {
         int available = 0;
         int treatment = 0;
         int adopted = 0;
-        for (Animal animal : model.getAllAnimals()) {
+        AnimalIterator animals = new AnimalCollection(model.getAllAnimals()).createIterator();
+        while (animals.hasNext()) {
+            Animal animal = animals.next();
             switch (animal.getStatus()) {
                 case "Available": available++; break;
                 case "Under treatment": treatment++; break;
@@ -125,7 +130,9 @@ public class ReportService {
     private Map<String, Object> careReport() {
         Map<String, Integer> byItem = new LinkedHashMap<>();
         int records = 0;
-        for (Animal animal : model.getAllAnimals()) {
+        AnimalIterator animals = new AnimalCollection(model.getAllAnimals()).createIterator();
+        while (animals.hasNext()) {
+            Animal animal = animals.next();
             for (CareRecord record : animal.getCareRecords()) {
                 records++;
                 byItem.put(record.getItem(), byItem.getOrDefault(record.getItem(), 0) + record.getQuantity());
@@ -134,6 +141,16 @@ public class ReportService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("recordCount", records);
         result.put("quantityByItem", byItem);
+        return result;
+    }
+
+    private Map<String, Integer> availableBySpeciesReport() {
+        Map<String, Integer> result = new LinkedHashMap<>();
+        AnimalIterator animals = new AnimalCollection(model.getAllAnimals()).createAvailableIterator();
+        while (animals.hasNext()) {
+            String species = animals.next().getSpecies();
+            result.put(species, result.getOrDefault(species, 0) + 1);
+        }
         return result;
     }
 }
