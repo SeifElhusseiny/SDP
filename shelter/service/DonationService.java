@@ -12,27 +12,25 @@ import shelter.model.Donation;
 import shelter.model.Donor;
 import shelter.model.ShelterModel;
 import shelter.model.User;
+import shelter.patterns.facade.DonationFacade;
 import shelter.patterns.observer.DonationCenter;
 import shelter.patterns.strategy.NotificationService;
 import shelter.patterns.strategy.PaymentProcessor;
 
-// Donations. This service is a plain client that uses three objects side by side:
-// PaymentProcessor (STRATEGY context) pays, DonationCenter (OBSERVER subject)
-// alerts the admins, and NotificationService (STRATEGY context) thanks the donor.
 public class DonationService {
     private final ShelterModel model;
     private final JsonDatabase database;
     private final PaymentProcessor paymentProcessor;
-    private final NotificationService notificationService;
-    private final DonationCenter donationCenter;
+    private final DonationFacade donationFacade;
 
     public DonationService(ShelterModel model, JsonDatabase database, PaymentProcessor paymentProcessor,
-            NotificationService notificationService, DonationCenter donationCenter) {
+                           NotificationService notificationService, DonationCenter donationCenter) {
         this.model = model;
         this.database = database;
         this.paymentProcessor = paymentProcessor;
-        this.notificationService = notificationService;
-        this.donationCenter = donationCenter;
+        // FACADE: one object that hides the whole donation subsystem.
+        this.donationFacade = new DonationFacade(model, database, paymentProcessor,
+                notificationService, donationCenter);
     }
 
     public List<String> supportedPaymentMethods() {
@@ -50,36 +48,17 @@ public class DonationService {
         String type = ServiceUtil.requireChoice(body, "type", model.getDonationTypes().getAll(), "Donation type");
         double amount = ServiceUtil.requirePositiveDouble(body, "amount", "Amount");
 
-        String confirmation = null;
-        String paymentMethod;
+        // Read the payment input only for money donations.
+        String method = null;
+        String[] details = new String[0];
         if (type.equals("Money")) {
-            // STRATEGY: the payment context selects the method, checks the details
-            // and processes the payment; this service only passes the request on.
-            String method = ServiceUtil.requireText(body, "paymentMethod", "Payment method");
-            String[] details = ModelMaps.textList(body, "details").toArray(new String[0]);
-            paymentProcessor.selectMethod(method);
-            paymentProcessor.validate(details);
-            confirmation = paymentProcessor.process(donor.getName(), amount, details);
-            paymentMethod = paymentProcessor.getReference(details);
-        } else {
-            paymentMethod = "In-kind";
+            method = ServiceUtil.requireText(body, "paymentMethod", "Payment method");
+            details = ModelMaps.textList(body, "details").toArray(new String[0]);
         }
 
-        Donation donation = new Donation(model.nextDonationId(), donor, type, amount, paymentMethod);
-        model.addDonation(donation);
-        donor.addToTotal(amount);
-
-        // OBSERVER: the long-lived subject alerts every subscribed admin.
-        donationCenter.donationReceived(donation);
-        // STRATEGY: the donor is thanked on their preferred channels.
-        notificationService.sendOnPreferredChannels(donor, "Thank you for donation #" + donation.getId()
-                + ": " + type + ", " + amount + " EGP. Your receipt is R-" + String.format("%04d", donation.getId()) + ".");
-        database.save(model);
-
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("donation", enriched(donation));
-        result.put("receipt", donation.generateReceipt());
-        result.put("confirmation", confirmation);
+        // FACADE: one call runs the whole donation (pay, save, alert admins, thank donor).
+        Map<String, Object> result = donationFacade.donate(donor, type, amount, method, details);
+        result.put("donation", enriched((Donation) result.get("donation")));
         return result;
     }
 
@@ -188,7 +167,6 @@ public class DonationService {
         }
         return (Donor) user;
     }
-
 
     // The saved map plus the donor name for tables and searches.
     private Map<String, Object> enriched(Donation donation) {
