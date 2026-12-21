@@ -58,20 +58,14 @@ public class ReportService {
 
     private Map<String, Object> adoptionReport() {
         int approved = 0;
-        int completed = 0;
         int pending = 0;
         int rejected = 0;
         double fees = 0;
         for (AdoptionRequest request : model.getAllAdoptions()) {
             switch (request.getStatus()) {
-                // A completed adoption was approved first, so it counts here too.
                 case "Approved":
                 case "Completed":
                     approved++;
-                    fees += request.getAdoptionPackage().getCost();
-                    break;
-                case "Completed":
-                    completed++;
                     fees += request.getAdoptionPackage().getCost();
                     break;
                 case "Pending": pending++; break;
@@ -81,7 +75,6 @@ public class ReportService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("total", model.getAllAdoptions().size());
         result.put("approved", approved);
-        result.put("completed", completed);
         result.put("pending", pending);
         result.put("rejected", rejected);
         result.put("feesCollected", fees);
