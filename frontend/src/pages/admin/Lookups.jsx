@@ -139,7 +139,7 @@ export default function AdminLookups() {
           <p className="text-sm text-stone-400">No lookup changes recorded in this session yet.</p>
         ) : (
           <ul className="space-y-1.5">
-            {[...history].reverse().map((entry, index) => (
+            {history.map((entry, index) => (
               <li key={index} className="rounded-xl bg-cream-50 px-3.5 py-2 text-sm text-stone-600 ring-1 ring-cream-200">
                 {typeof entry === "string" ? entry : entry.description || JSON.stringify(entry)}
               </li>

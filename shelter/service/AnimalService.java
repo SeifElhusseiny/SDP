@@ -70,10 +70,9 @@ public class AnimalService {
     // are enforced in one place without calling Animal setters directly.
     public Map<String, Object> update(int id, Map<String, Object> body, User currentUser) {
         Animal animal = requireAnimal(id);
-        if (!"Admin".equals(currentUser.getRole()) && !"Volunteer".equals(currentUser.getRole())) {
-            throw new SecurityException("Only an Admin or Volunteer can edit an animal.");
-        }
-        AnimalRecord record = new ProtectiveAnimalProxy(animal, currentUser);
+        ProtectiveAnimalProxy proxy = new ProtectiveAnimalProxy(animal, currentUser);
+        proxy.requireEditAccess();
+        AnimalRecord record = proxy;
         if (body.containsKey("name")) {
             record.updateName(ServiceUtil.requireText(body, "name", "Name"));
         }
