@@ -44,6 +44,17 @@ public abstract class User implements Observer {
 
     public abstract String getRole();
 
+    public abstract String getLandingRoute();
+
+    public abstract List<String> getPermissions();
+
+    public void verifyRoleAccess(String expectedRole) {
+        if (expectedRole != null && !expectedRole.isBlank() && !getRole().equals(expectedRole.trim())) {
+            throw new IllegalArgumentException("This account does not have " + expectedRole.trim() + " access.");
+        }
+        System.out.println("[Auth] " + getRole() + " login verified: " + email);
+    }
+
     // Role-specific details, shown after the common fields.
     public String getExtraDetails() {
         return "";

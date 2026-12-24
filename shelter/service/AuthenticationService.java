@@ -3,7 +3,6 @@ package shelter.service;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,49 +12,15 @@ import shelter.model.ShelterModel;
 import shelter.model.User;
 import shelter.model.Validator;
 import shelter.patterns.factory.user.AbstractUserFactory;
-import shelter.patterns.strategy.AdminStrategy;
-import shelter.patterns.strategy.AdopterStrategy;
-import shelter.patterns.strategy.DonorStrategy;
 import shelter.patterns.strategy.NotificationService;
-import shelter.patterns.strategy.UserStrategy;
-import shelter.patterns.strategy.VolunteerStrategy;
 
 public class AuthenticationService {
     private final ShelterModel model;
     private final NotificationService notificationService;
-    private final Map<String, UserStrategy> strategies = new LinkedHashMap<>();
-    private UserStrategy userStrategy;
 
     public AuthenticationService(ShelterModel model, NotificationService notificationService) {
         this.model = model;
         this.notificationService = notificationService;
-        registerStrategy(new AdminStrategy());
-        registerStrategy(new VolunteerStrategy());
-        registerStrategy(new AdopterStrategy());
-        registerStrategy(new DonorStrategy());
-    }
-
-    private void registerStrategy(UserStrategy strategy) {
-        strategies.put(strategy.getRole(), strategy);
-    }
-
-    public void setUserStrategy(UserStrategy strategy) {
-        if (strategy == null) {
-            throw new IllegalArgumentException("User strategy cannot be null.");
-        }
-        this.userStrategy = strategy;
-    }
-
-    public void selectRole(String role) {
-        UserStrategy selected = strategies.get(role);
-        if (selected == null) {
-            throw new IllegalArgumentException("Unsupported user role: " + role);
-        }
-        setUserStrategy(selected);
-    }
-
-    public List<String> getSupportedLoginRoles() {
-        return new ArrayList<>(strategies.keySet());
     }
 
     public User login(String email, char[] password) {
@@ -67,17 +32,14 @@ public class AuthenticationService {
         if (user == null || !matches(password, user.getPasswordHash())) {
             throw new IllegalArgumentException("Invalid email or password.");
         }
-        String role = (expectedRole != null && !expectedRole.isBlank()) ? expectedRole.trim() : user.getRole();
-        selectRole(role);
-        userStrategy.verifyAccess(user);
+        user.verifyRoleAccess(expectedRole);
         return user;
     }
 
     public Map<String, Object> loginMetadata(User user) {
-        selectRole(user.getRole());
         Map<String, Object> metadata = new LinkedHashMap<>();
-        metadata.put("landingRoute", userStrategy.getLandingRoute());
-        metadata.put("permissions", userStrategy.getPermissions());
+        metadata.put("landingRoute", user.getLandingRoute());
+        metadata.put("permissions", user.getPermissions());
         return metadata;
     }
 

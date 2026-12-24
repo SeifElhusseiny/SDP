@@ -4,6 +4,13 @@ import java.time.LocalDate;
 import java.util.List;
 
 public class Volunteer extends User {
+    private static final List<String> PERMISSIONS = List.of(
+            "view_events",
+            "view_animals",
+            "record_care",
+            "log_hours",
+            "view_certificate");
+
     private String skill = "-";
     private String availability = "-";
     private double hoursWorked;
@@ -14,6 +21,12 @@ public class Volunteer extends User {
 
     @Override
     public String getRole() { return "Volunteer"; }
+
+    @Override
+    public String getLandingRoute() { return "/volunteer"; }
+
+    @Override
+    public List<String> getPermissions() { return PERMISSIONS; }
 
     public void logHours(double hours) { hoursWorked += hours; }
 

@@ -146,7 +146,6 @@ demonstrate it in the running app** — handy for a viva or grading session.
 
 - **Payments:** `PaymentStrategy` (`getRequiredDetails`, `isValidDetail`, `pay`, `getReference`) with `CashPayment`, `CardPayment`, `BankTransferPayment`, and `ChequePayment`, coordinated by `PaymentProcessor`. The donation form asks `GET /api/payment-details` which fields the chosen strategy needs and masks stored references (`Card ****1111`).
 - **Notifications:** `NotificationStrategy` (`send`) with `EmailNotification`, `SMSNotification`, and `SocialMediaNotification`, swapped at runtime by `NotificationService`.
-- **Role authentication:** `UserStrategy` (`verifyAccess`, `getLandingRoute`, `getPermissions`) with `AdminStrategy`, `VolunteerStrategy`, `AdopterStrategy`, and `DonorStrategy`, used by `AuthenticationService`.
 
 ### 4 · Decorator — `shelter/patterns/decorator/`
 
@@ -483,7 +482,7 @@ shelter/
     proxy/                    AnimalRecord, ProtectiveAnimalProxy
     state/                    AdoptionState, AdoptionStates + 4 concrete states
     strategy/                 PaymentStrategy + PaymentProcessor, NotificationStrategy +
-                              NotificationService, UserStrategy + 4 role strategies
+                              NotificationService
     template/                 AnimalCareTemplate, DogCare, CatCare, GeneralCare
 tests/                        Focused & end-to-end Java verification tests (zero dependencies)
 

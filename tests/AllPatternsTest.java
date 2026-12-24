@@ -86,11 +86,14 @@ public class AllPatternsTest {
         model.addUser(adopter);
         donationCenter.attach(admin);
 
-        // 3. STRATEGY (Auth, Payment, Notification)
+        // 3. POLYMORPHIC AUTH + STRATEGY (Payment, Notification)
         AuthenticationService auth = new AuthenticationService(model, notifications);
         User logged = auth.login("admin@test.com", "secret123".toCharArray(), "Admin");
-        require(logged == admin && "/admin".equals(auth.loginMetadata(logged).get("landingRoute")),
-                "AdminStrategy login and landing route must match.");
+        require(logged == admin && "/admin".equals(auth.loginMetadata(logged).get("landingRoute"))
+                && "/donor".equals(auth.loginMetadata(donor).get("landingRoute"))
+                && "/volunteer".equals(auth.loginMetadata(volunteer).get("landingRoute"))
+                && "/adopter".equals(auth.loginMetadata(adopter).get("landingRoute")),
+                "Polymorphic User login and landing routes must match for all roles.");
         expectThrows(IllegalArgumentException.class,
                 () -> auth.login("donor@test.com", "secret123".toCharArray(), "Admin"),
                 "Role mismatch must be rejected.");
