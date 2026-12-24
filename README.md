@@ -179,7 +179,7 @@ demonstrate it in the running app** — handy for a viva or grading session.
 
 ### 10 · Template Method — `shelter/patterns/template/` ([docs](docs/patterns/template-method.md))
 
-- AbstractClass: `AnimalCareTemplate` locks the 4-step workflow (`examine` → `provideTreatment` → `provideFood` → `updateHealthStatus`) in `public final careForAnimal(Animal)`.
+- AbstractClass: `AnimalCareTemplate` locks the 4-step workflow (`examine` → `provideTreatment` → `provideFood` → `updateHealthStatus`) in `public final careForAnimal(Animal)`; the four steps are `protected`, so only the template method can run them.
 - ConcreteClasses: `DogCare`, `CatCare`, `GeneralCare`. Exposed via `POST /api/animals/{id}/care-routine` for Admins and Volunteers.
 
 ### 11 · Command — `shelter/patterns/command/` ([docs](docs/patterns/command.md))

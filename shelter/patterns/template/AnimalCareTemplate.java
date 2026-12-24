@@ -21,17 +21,17 @@ public abstract class AnimalCareTemplate {
         return records;
     }
 
-    public CareRecord examine(Animal animal) {
+    protected CareRecord examine(Animal animal) {
         return new CareRecord("Vet check-up", 1);
     }
 
-    public abstract CareRecord provideTreatment(Animal animal);
+    protected abstract CareRecord provideTreatment(Animal animal);
 
-    public CareRecord provideFood(Animal animal) {
+    protected CareRecord provideFood(Animal animal) {
         return new CareRecord("Food", 1);
     }
 
-    public abstract CareRecord updateHealthStatus(Animal animal);
+    protected abstract CareRecord updateHealthStatus(Animal animal);
 
     private void recordStep(Animal animal, List<CareRecord> records, CareRecord record) {
         if (record != null) {

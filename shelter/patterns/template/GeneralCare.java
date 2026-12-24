@@ -7,12 +7,12 @@ import shelter.model.CareRecord;
 public class GeneralCare extends AnimalCareTemplate {
 
     @Override
-    public CareRecord provideTreatment(Animal animal) {
+    protected CareRecord provideTreatment(Animal animal) {
         return new CareRecord("Medicine", 1);
     }
 
     @Override
-    public CareRecord updateHealthStatus(Animal animal) {
+    protected CareRecord updateHealthStatus(Animal animal) {
         if ("Sick".equals(animal.getHealthStatus()) || "Injured".equals(animal.getHealthStatus())) {
             animal.setHealthStatus("Recovering");
         } else {

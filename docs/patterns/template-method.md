@@ -10,7 +10,7 @@ Every animal in the shelter follows the same four-step daily care workflow:
 However, the treatment, portioning, and follow-up care vary by species (dogs require canine vaccinations and larger food portions, cats require parasite treatment, and other species follow general care). Duplicating the workflow sequence for each species would risk skipping or reordering steps.
 
 ## Solution (Template Method)
-`AnimalCareTemplate` locks the four-step skeleton in a single `public final` method (`careForAnimal(Animal)`), while deferring species-specific steps to subclasses:
+`AnimalCareTemplate` locks the four-step skeleton in a single `public final` method (`careForAnimal(Animal)`), while deferring species-specific steps to subclasses. The four step methods are `protected`: subclasses can override them, but outside classes cannot call a single step and skip the fixed order.
 
 | Role | Class | Responsibility |
 |---|---|---|
