@@ -518,6 +518,8 @@ docs/                        RUN_STEPS.md · implementation-plan.md · screensho
 
 ## 📚 Documentation
 
+- [`docs/diagram/all-patterns-diagram.pdf`](docs/diagram/all-patterns-diagram.pdf) — single-page unified UML class diagram combining all 12 GoF design patterns, MVC, and core model classes (`all-patterns-diagram.drawio`)
+- [`docs/diagram/class-diagram.pdf`](docs/diagram/class-diagram.pdf) — 4-page breakdown UML class diagram (core + all 12 design patterns + MVC; editable `.drawio` sources in `docs/diagram/`)
 - [`docs/RUN_STEPS.md`](docs/RUN_STEPS.md) — quick-start run guide + troubleshooting table
 - [`docs/implementation-plan.md`](docs/implementation-plan.md) — historical checklist of the Swing phase
 - [`docs/Major Task SP 2026.docx`](docs/Major%20Task%20SP%202026.docx) — the course task description
