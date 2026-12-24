@@ -15,7 +15,7 @@ public class AvailableAnimalsIterator implements AnimalIterator {
     @Override
     public boolean hasNext() {
         // Skips ahead to the next available animal.
-        while (position < animals.length && !animals[position].getStatus().equals("Available")) {
+        while (position < animals.length && !"Available".equals(animals[position].getStatus())) {
             position++;
         }
         return position < animals.length;

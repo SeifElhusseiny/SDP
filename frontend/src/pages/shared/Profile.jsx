@@ -72,7 +72,7 @@ export default function Profile() {
           <Input label="Full name" value={form.name} onChange={(event) => update("name", event.target.value)} />
           <Input label="Email" type="email" value={form.email} onChange={(event) => update("email", event.target.value)} />
           <Input label="Phone" value={form.phone} onChange={(event) => update("phone", event.target.value)} />
-          {options?.homeTypes && (user.role === "Adopter" || form.homeType) && (
+          {options?.homeTypes && user.role === "Adopter" && (
             <Select label="Home type" value={form.homeType} onChange={(event) => update("homeType", event.target.value)}>
               {options.homeTypes.map((homeType) => (
                 <option key={homeType}>{homeType}</option>

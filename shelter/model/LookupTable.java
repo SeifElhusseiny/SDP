@@ -18,7 +18,7 @@ public class LookupTable {
     public String getName() { return name; }
 
     public boolean add(String value) {
-        if (value.isEmpty() || values.contains(value)) {
+        if (value == null || value.trim().isEmpty() || values.contains(value)) {
             return false;
         }
         values.add(value);
@@ -27,7 +27,7 @@ public class LookupTable {
 
     // Puts a value back at an exact position (used to undo a removal).
     public boolean insert(int index, String value) {
-        if (index < 0 || index > values.size() || value == null || value.isEmpty() || values.contains(value)) {
+        if (index < 0 || index > values.size() || value == null || value.trim().isEmpty() || values.contains(value)) {
             return false;
         }
         values.add(index, value);
@@ -45,8 +45,13 @@ public class LookupTable {
     }
 
     public boolean update(int index, String newValue) {
-        if (index < 0 || index >= values.size() || newValue.isEmpty()) {
+        if (index < 0 || index >= values.size() || newValue == null || newValue.trim().isEmpty()) {
             return false;
+        }
+        for (int i = 0; i < values.size(); i++) {
+            if (i != index && values.get(i).equals(newValue)) {
+                return false;
+            }
         }
         values.set(index, newValue);
         return true;

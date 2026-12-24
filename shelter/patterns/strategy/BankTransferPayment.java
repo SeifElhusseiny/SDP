@@ -9,7 +9,7 @@ public class BankTransferPayment implements PaymentStrategy {
     @Override
     public boolean isValidDetail(int index, String value) {
         switch (index) {
-            case 0: return value.matches("[A-Za-z ]+");
+            case 0: return !value.trim().isEmpty() && value.matches("[A-Za-z ]+");
             case 1: return value.matches("\\d{10,20}");
             default: return false;
         }

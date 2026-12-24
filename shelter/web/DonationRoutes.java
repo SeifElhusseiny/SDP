@@ -44,10 +44,10 @@ public class DonationRoutes {
             Map<String, Object> body = ctx.body();
             int donorId;
             if ("Admin".equals(user.getRole())) {
-                donorId = ((Number) body.getOrDefault("donorId", 0)).intValue();
-                if (donorId <= 0) {
+                if (!(body.get("donorId") instanceof Number requestedId) || requestedId.intValue() <= 0) {
                     throw new IllegalArgumentException("Donor ID is required.");
                 }
+                donorId = requestedId.intValue();
             } else if ("Donor".equals(user.getRole())) {
                 donorId = user.getId();
             } else {

@@ -12,6 +12,8 @@ import shelter.model.ShelterModel;
 import shelter.model.User;
 import shelter.patterns.adapter.AnimalListingPublisher;
 import shelter.patterns.factory.user.AbstractUserFactory;
+import shelter.patterns.iterator.AnimalCollection;
+import shelter.patterns.iterator.AnimalIterator;
 import shelter.patterns.strategy.NotificationService;
 
 // Admin communication tools: STRATEGY pattern (the same message can go out
@@ -94,14 +96,14 @@ public class CommunicationService {
     public Map<String, Object> postAvailableAnimals() {
         int posted = 0;
         int delivered = 0;
-        for (Animal animal : model.getAllAnimals()) {
-            if (animal.getStatus().equals("Available")) {
-                animalListingPublisher.publish(animal);
-                delivered += publish("Meet " + animal.getName() + ", a " + animal.getAge() + "-year-old "
-                        + animal.getBreed() + " (" + animal.getSpecies()
-                        + ") looking for a loving home! #AdoptDontShop");
-                posted++;
-            }
+        AnimalIterator available = new AnimalCollection(model.getAllAnimals()).createAvailableIterator();
+        while (available.hasNext()) {
+            Animal animal = available.next();
+            animalListingPublisher.publish(animal);
+            delivered += publish("Meet " + animal.getName() + ", a " + animal.getAge() + "-year-old "
+                    + animal.getBreed() + " (" + animal.getSpecies()
+                    + ") looking for a loving home! #AdoptDontShop");
+            posted++;
         }
         if (posted > 0) {
             database.save(model);

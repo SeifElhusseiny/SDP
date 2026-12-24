@@ -38,7 +38,7 @@ export default function AdminDonations() {
   }
 
   async function changePaymentMethod(method) {
-    update("paymentMethod", method);
+    setModal((current) => ({ ...current, paymentMethod: method, details: [] }));
     setPaymentFields([]);
     if (method) {
       try {

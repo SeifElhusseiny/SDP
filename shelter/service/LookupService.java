@@ -53,6 +53,12 @@ public class LookupService {
     public synchronized List<String> updateValue(String tableName, int index, Map<String, Object> body) {
         LookupTable table = findTable(tableName);
         String value = ServiceUtil.requireText(body, "value", "Value");
+        List<String> current = table.getAll();
+        for (int i = 0; i < current.size(); i++) {
+            if (i != index && current.get(i).equals(value)) {
+                throw new IllegalStateException("That value already exists.");
+            }
+        }
         invoker.run(new RenameLookupValueCommand(table, index, value));
         database.save(model);
         return table.getAll();

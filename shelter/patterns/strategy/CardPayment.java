@@ -9,7 +9,7 @@ public class CardPayment implements PaymentStrategy {
     @Override
     public boolean isValidDetail(int index, String value) {
         switch (index) {
-            case 0: return value.matches("[A-Za-z ]+");
+            case 0: return !value.trim().isEmpty() && value.matches("[A-Za-z ]+");
             case 1: return value.matches("\\d{16}");
             case 2: return value.matches("(0[1-9]|1[0-2])/\\d{2}");
             default: return false;

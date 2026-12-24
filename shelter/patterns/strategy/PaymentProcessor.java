@@ -21,6 +21,9 @@ public class PaymentProcessor {
     }
 
     public void setStrategy(PaymentStrategy strategy) {
+        if (strategy == null) {
+            throw new IllegalArgumentException("Payment strategy cannot be null.");
+        }
         this.strategy = strategy;
     }
 

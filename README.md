@@ -29,7 +29,7 @@ Adoptions · Donations · Events · Volunteers · Communication · Impact report
 
 - **Zero-dependency backend** — plain Java on the JDK's built-in HTTP server; compiles with a single `javac`, no Maven, no downloaded jars
 - **Modern SPA frontend** — React 19 + Tailwind CSS 4 "warm shelter" theme, served by the same Java server in production
-- **All the classics, working for real** — Singleton, Factory Method + DI, Strategy, Decorator, Observer and MVC (see the [pattern guide](#-design-patterns) with live demos of each)
+- **12 GoF design patterns + MVC, working for real** — Singleton, Factory Method + DI, Strategy, Decorator, Observer, State, Iterator, Facade, Protection Proxy, Template Method, Command, Adapter, and MVC (see the [pattern guide](#-design-patterns))
 - **Four role dashboards** — Admin, Adopter, Donor, Volunteer, each with server-side authorization
 - **Human-readable persistence** — the whole database is six JSON files in `data/`
 - **~50 documented REST endpoints** — every form in the UI is generated from the backend's factory lists
@@ -136,58 +136,64 @@ demonstrate it in the running app** — handy for a viva or grading session.
 - **Demo:** data written through the API survives a server restart — the same
   `JsonDatabase` singleton wrote and reloads the files.
 
-### 2 · Factory Method + Dependency Injection — `shelter/patterns/factory/`
+### 2 · Factory Method + Dependency Injection — `shelter/patterns/factory/user/`
 
-Four factory families, all built once in `Main.java` and **injected** (constructor
-parameters) into services, routes and the JSON loader:
-
-| Family | Abstract factory | Concrete factories | Used for |
-|---|---|---|---|
-| Users | `AbstractUserFactory` | Admin / Adopter / Donor / Volunteer factories | Signup, admin add-user, loading users from JSON |
-| Payments | `AbstractPaymentFactory` | Cash / Card / Bank transfer / Cheque factories | Donation form and payment execution |
-| Notifications | `AbstractNotificationFactory` | Email / SMS / Social-media factories | Channel lists, sending, notification histories |
-| Adoption add-ons | `AbstractPackageAddonFactory` | Vaccination / Microchip / Neutering / Starter-kit factories | The adoption wizard and package rebuilding |
-
-- **Demo:** `GET /api/options` returns the channel / payment / add-on lists **from the
-  factory objects themselves** — the React forms are literally generated from the
-  factories.
-- Public signup is restricted to the Adopter/Donor factories (`AuthenticationService`).
+- Creator: `AbstractUserFactory` (`createUser` final workflow calling `createUserInstance`) · Concrete Creators: `AdminUserFactory`, `AdopterUserFactory`, `DonorUserFactory`, `VolunteerUserFactory`.
+- Built once in `Main.java` and **injected** into `JsonDatabase.load()`, `UserService`, `CommunicationService`, and `AuthRoutes`.
+- Public signup is restricted to the Adopter and Donor factories (`AuthenticationService`).
 
 ### 3 · Strategy — `shelter/patterns/strategy/`
 
-- **Payments:** interface `PaymentStrategy` (`getRequiredDetails`, `isValidDetail`,
-  `pay`, `getReference`) with four interchangeable implementations. The donation form
-  asks the chosen strategy which fields it needs (`GET /api/payment-details`) and
-  validates each field through it — Cash needs nothing, Card demands a 16-digit
-  number, and the stored reference is masked (`Card ****1111`).
-- **Notifications:** interface `NotificationStrategy` (`send`) with Email / SMS /
-  Social-media implementations; `NotificationService` is the context that swaps
-  strategies at runtime.
-- **Demo:** pick *Card* vs *Cash* in the donate form — the form fields and validation
-  change per strategy.
+- **Payments:** `PaymentStrategy` (`getRequiredDetails`, `isValidDetail`, `pay`, `getReference`) with `CashPayment`, `CardPayment`, `BankTransferPayment`, and `ChequePayment`, coordinated by `PaymentProcessor`. The donation form asks `GET /api/payment-details` which fields the chosen strategy needs and masks stored references (`Card ****1111`).
+- **Notifications:** `NotificationStrategy` (`send`) with `EmailNotification`, `SMSNotification`, and `SocialMediaNotification`, swapped at runtime by `NotificationService`.
+- **Role authentication:** `UserStrategy` (`verifyAccess`, `getLandingRoute`, `getPermissions`) with `AdminStrategy`, `VolunteerStrategy`, `AdopterStrategy`, and `DonorStrategy`, used by `AuthenticationService`.
 
 ### 4 · Decorator — `shelter/patterns/decorator/`
 
-- Component: `AdoptionPackage` (`getCost`, `getDescription`) · Concrete component:
-  `BasicAdoption` (base fee **500 EGP**) · Decorator: `PackageDecorator` · Concrete
-  decorators: Vaccination, Microchip, Neutering, Starter kit.
-- `AdoptionService` wraps `BasicAdoption` with each selected add-on; `JsonDatabase`
-  rebuilds the same chain from the saved add-on names on every load.
-- **Demo:** tick add-ons in the adoption wizard — description and total update live
-  via `POST /api/adoptions/package-preview` (e.g. Basic + Vaccination = **800 EGP**).
+- Component: `AdoptionPackage` (`getCost`, `getDescription`) · Concrete Component: `BasicAdoption` (base fee **500 EGP**) · Decorator: `PackageDecorator` · Concrete Decorators: `VaccinationDecorator` (+300), `MicrochipDecorator` (+200), `NeuteringDecorator` (+400), `StarterKitDecorator` (+250).
+- `AddOns.build()` wraps `BasicAdoption` with each selected decorator; `JsonDatabase` rebuilds the same chain from the saved add-on names on load.
+- **Demo:** tick add-ons in the adoption wizard — description and total update live via `POST /api/adoptions/package-preview`.
 
 ### 5 · Observer — `shelter/patterns/observer/`
 
-- `Subject` (`attach`, `detach`, `notifyObservers`) is implemented by `Event` and
-  `Donation`; `Observer` (`update`) is implemented by every `User`.
-- A new donation notifies the donor and all Admins; event changes, cancellations and
-  reminders notify every registered user. Each `User.update()` re-dispatches the
-  message through the **Strategy** for each preferred channel and archives it in
-  per-channel history lists.
-- **Demo:** approve an adoption request as Admin → log in as the adopter → the
-  approval appears in their 🔔 Notifications page (SMS / Social, whatever they prefer).
+- `Subject` (`attach`, `detach`, `notifyObservers`) is implemented by `DonationCenter` (long-lived shelter subject for donation alerts) and `Event` (registered users); `Observer` (`update`) is implemented by every `User`.
+- `User.update()` delivers real-time alerts exclusively into the user's **In-app** inbox, cleanly separated from Strategy channel messages (`Email`, `SMS`, `Social media`).
 
-### 6 · MVC
+### 6 · State — `shelter/patterns/state/` ([docs](docs/patterns/state.md))
+
+- Context: `AdoptionRequest` · State: `AdoptionState` · Concrete States: `PendingState`, `ApprovedState`, `RejectedState`, `CompletedState`.
+- Transitions (`Pending → Approved → Completed` or `Pending → Rejected`) are enforced inside the state classes themselves, eliminating status conditionals in `AdoptionService`. Saved status text is restored via `AdoptionStates.fromName()`.
+
+### 7 · Iterator — `shelter/patterns/iterator/` ([docs](docs/patterns/iterator.md))
+
+- Aggregate: `AnimalAggregate` / `AnimalCollection` (encapsulates a private `Animal[]`) · Iterator: `AnimalIterator` · Concrete Iterators: `AllAnimalsIterator` and `AvailableAnimalsIterator`.
+- Used in `ReportService`, `AnimalService`, and `CommunicationService` to traverse all or only available animals uniformly without exposing storage details.
+
+### 8 · Facade — `shelter/patterns/facade/` ([docs](docs/patterns/facade.md))
+
+- `DonationFacade.donate()` hides the multi-step donation subsystem (`PaymentProcessor`, `ShelterModel`, `Donation`, `DonationCenter`, `NotificationService`, `JsonDatabase`) behind one call used by `DonationService`.
+
+### 9 · Protection Proxy — `shelter/patterns/proxy/` ([docs](docs/patterns/proxy.md))
+
+- Subject: `AnimalRecord` · RealSubject: `Animal` · Proxy: `ProtectiveAnimalProxy`.
+- `AnimalService.update()` interacts through `ProtectiveAnimalProxy`: Admins may update all fields, Volunteers may update only `healthStatus` and `needs`, and Adopters/Donors are denied (`SecurityException` → HTTP `403`).
+
+### 10 · Template Method — `shelter/patterns/template/` ([docs](docs/patterns/template-method.md))
+
+- AbstractClass: `AnimalCareTemplate` locks the 4-step workflow (`examine` → `provideTreatment` → `provideFood` → `updateHealthStatus`) in `public final careForAnimal(Animal)`.
+- ConcreteClasses: `DogCare`, `CatCare`, `GeneralCare`. Exposed via `POST /api/animals/{id}/care-routine` for Admins and Volunteers.
+
+### 11 · Command — `shelter/patterns/command/` ([docs](docs/patterns/command.md))
+
+- Command: `AdminCommand` · ConcreteCommands: `AddLookupValueCommand`, `RenameLookupValueCommand`, `RemoveLookupValueCommand` · Receiver: `LookupTable` · Invoker: `AdminInvoker`.
+- Powers `LookupService` edits with in-memory history (`GET /api/lookups/history`) and undo (`POST /api/lookups/undo`).
+
+### 12 · Adapter — `shelter/patterns/adapter/` ([docs](docs/patterns/adapter.md))
+
+- Target: `AnimalListingPublisher` · Adapter: `PetPortalAdapter` · Adaptee: `PetPortalApi` · Client: `CommunicationService`.
+- Adapts shelter `Animal` records into external listing calls (`uploadListing(title, description, tags)`) when publishing available animals via `POST /api/communication/available-animals`.
+
+### 13 · MVC
 
 | Part | Where |
 |---|---|
@@ -282,9 +288,10 @@ unexpected server error.
 | `GET /animals/available` | **public** | Pets for the landing page / browse |
 | `GET /animals/{id}` | logged in | One animal |
 | `POST /animals` | admin | Add (species must exist in the lookup, age 0–40) |
-| `PUT /animals/{id}` | admin | Update (only provided fields change) |
+| `PUT /animals/{id}` | admin, volunteer (Proxy) | Update (Admins: all fields; Volunteers: `healthStatus` & `needs` via `ProtectiveAnimalProxy`) |
 | `DELETE /animals/{id}` | admin | Delete (blocked if adoption requests exist) |
 | `POST /animals/{id}/care` | admin, volunteer | Record care `{item, quantity}` (1–1000) |
+| `POST /animals/{id}/care-routine` | admin, volunteer | Run species care routine (Template Method: `DogCare` / `CatCare` / `GeneralCare`) |
 | `GET /animals/{id}/care` | logged in | Care history |
 
 ### Users
@@ -336,17 +343,20 @@ unexpected server error.
 | `GET /adoptions/{id}` | admin, owner | One request |
 | `POST /adoptions/package-preview` | logged in | `{addOns[]}` → Decorator description + cost (no request created) |
 | `POST /adoptions` | adopter (self), admin (with `adopterId`) | `{animalId, addOns[]}` — animal must be Available |
-| `POST /adoptions/{id}/approve` | admin | Pending-only; animal must be Available; sets animal to Adopted + notifies adopter |
-| `POST /adoptions/{id}/reject` | admin | Pending-only; notifies adopter |
+| `POST /adoptions/{id}/approve` | admin | Pending-only (State); animal must be Available; sets animal to Adopted + notifies adopter |
+| `POST /adoptions/{id}/reject` | admin | Pending-only (State); notifies adopter |
+| `POST /adoptions/{id}/complete` | admin | Approved-only (State); marks adoption Completed + notifies adopter |
 | `DELETE /adoptions/{id}` | admin | Delete request |
 
 ### Lookup tables
 | Method & path | Access | Purpose |
 |---|---|---|
 | `GET /lookups` · `GET /lookups/{table}` | logged in | All tables / one table's values |
-| `POST /lookups/{table}/values` | admin | `{value}` add (duplicate-safe) |
-| `PUT /lookups/{table}/values/{index}` | admin | `{value}` update (0-based index) |
-| `DELETE /lookups/{table}/values/{index}` | admin | Remove value |
+| `GET /lookups/history` | admin | In-memory Command history (newest first) |
+| `POST /lookups/undo` | admin | Undo the newest lookup change (Command) |
+| `POST /lookups/{table}/values` | admin | `{value}` add (duplicate-safe, Command) |
+| `PUT /lookups/{table}/values/{index}` | admin | `{value}` update (0-based index, duplicate-safe, Command) |
+| `DELETE /lookups/{table}/values/{index}` | admin | Remove value (Command) |
 
 ### Reports & Communication
 | Method & path | Access | Purpose |
@@ -463,13 +473,19 @@ shelter/
     ApiError.java             HTTP-status error type
     AuthRoutes … OptionRoutes One route class per domain (10 files)
   patterns/
+    adapter/                  AnimalListingPublisher, PetPortalAdapter, PetPortalApi
+    command/                  AdminCommand, AdminInvoker, Add/Rename/RemoveLookupValueCommand
+    decorator/                AdoptionPackage, BasicAdoption, PackageDecorator + 4 decorators, AddOns
+    facade/                   DonationFacade
     factory/user/             AbstractUserFactory + 4 role factories
-    factory/strategy/         Payment + notification abstract factories + 7 factories
-    factory/decorator/        AbstractPackageAddonFactory + 4 add-on factories
-    strategy/                 PaymentStrategy + 4 payments, NotificationStrategy +
-                              3 channels, NotificationService (context), SocialMediaNotification
-    decorator/                AdoptionPackage, BasicAdoption, PackageDecorator + 4 decorators
-    observer/                 Observer + Subject interfaces
+    iterator/                 AnimalAggregate, AnimalCollection, AnimalIterator + 2 iterators
+    observer/                 Observer, Subject, DonationCenter
+    proxy/                    AnimalRecord, ProtectiveAnimalProxy
+    state/                    AdoptionState, AdoptionStates + 4 concrete states
+    strategy/                 PaymentStrategy + PaymentProcessor, NotificationStrategy +
+                              NotificationService, UserStrategy + 4 role strategies
+    template/                 AnimalCareTemplate, DogCare, CatCare, GeneralCare
+tests/                        Focused & end-to-end Java verification tests (zero dependencies)
 
 frontend/
   index.html  vite.config.js  package.json
@@ -510,8 +526,8 @@ docs/                        RUN_STEPS.md · implementation-plan.md · screensho
 
 <div align="center">
 
-**Built with ❤️ (and six design patterns) by the PawKind team**
+**Built with ❤️ (and 12 design patterns + MVC) by the PawKind team**
 
-Singleton · Factory Method · Strategy · Decorator · Observer · MVC
+Singleton · Factory Method · Strategy · Decorator · Observer · State · Iterator · Facade · Proxy · Template Method · Command · Adapter · MVC
 
 </div>

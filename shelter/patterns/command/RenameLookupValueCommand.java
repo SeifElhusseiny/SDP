@@ -27,8 +27,11 @@ public class RenameLookupValueCommand implements AdminCommand {
             throw new IllegalArgumentException("No value at position " + index + " in " + table.getName() + ".");
         }
         String previous = values.get(index);
-        if (!table.update(index, newValue)) {
+        if (newValue.trim().isEmpty()) {
             throw new IllegalArgumentException("Value cannot be empty.");
+        }
+        if (!table.update(index, newValue)) {
+            throw new IllegalArgumentException("Value already exists in " + table.getName() + ".");
         }
         oldValue = previous;
     }

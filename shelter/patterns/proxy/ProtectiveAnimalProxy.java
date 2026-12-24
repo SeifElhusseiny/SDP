@@ -44,6 +44,10 @@ public class ProtectiveAnimalProxy implements AnimalRecord {
         requireAdminOrVolunteer();
     }
 
+    public void requireAdminAccess() {
+        requireAdmin();
+    }
+
     @Override
     public String getInfo() {
         return animal.getInfo();

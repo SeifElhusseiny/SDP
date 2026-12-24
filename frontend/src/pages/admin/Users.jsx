@@ -33,7 +33,8 @@ export default function AdminUsers() {
 
   function openAdd() {
     setError("");
-    setModal({ mode: "add", form: { ...EMPTY_FORM } });
+    const defaultSkill = options.lookups["Volunteer skills"]?.[0] || "";
+    setModal({ mode: "add", form: { ...EMPTY_FORM, skill: defaultSkill } });
   }
 
   function openEdit(user) {
@@ -42,7 +43,13 @@ export default function AdminUsers() {
   }
 
   function update(field, value) {
-    setModal((current) => ({ ...current, form: { ...current.form, [field]: value } }));
+    setModal((current) => {
+      const next = { ...current.form, [field]: value };
+      if (field === "role" && value === "Volunteer" && !next.skill) {
+        next.skill = options.lookups["Volunteer skills"]?.[0] || "";
+      }
+      return { ...current, form: next };
+    });
   }
 
   function toggleChannel(channel) {

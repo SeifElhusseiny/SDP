@@ -119,6 +119,15 @@ public class UserService {
         if (body.containsKey("channels")) {
             user.setPreferredChannels(requireChannels(body));
         }
+        if (body.containsKey("password")) {
+            String password = ModelMaps.text(body, "password").trim();
+            if (!password.isEmpty()) {
+                if (password.length() < 6) {
+                    throw new IllegalArgumentException("Password must contain at least 6 characters.");
+                }
+                user.setPasswordHash(AuthenticationService.hash(password.toCharArray()));
+            }
+        }
         applyRoleDetails(user, body, false);
         database.save(model);
         return ModelMaps.userToPublicMap(user);

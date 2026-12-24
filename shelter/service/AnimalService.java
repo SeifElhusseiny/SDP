@@ -12,6 +12,8 @@ import shelter.model.Animal;
 import shelter.model.CareRecord;
 import shelter.model.ShelterModel;
 import shelter.model.User;
+import shelter.patterns.iterator.AnimalCollection;
+import shelter.patterns.iterator.AnimalIterator;
 import shelter.patterns.proxy.AnimalRecord;
 import shelter.patterns.proxy.ProtectiveAnimalProxy;
 import shelter.patterns.template.AnimalCareTemplate;
@@ -31,15 +33,19 @@ public class AnimalService {
     }
 
     public List<Map<String, Object>> listAll() {
-        return toMaps(model.getAllAnimals());
+        List<Map<String, Object>> result = new ArrayList<>();
+        AnimalIterator animals = new AnimalCollection(model.getAllAnimals()).createIterator();
+        while (animals.hasNext()) {
+            result.add(ModelMaps.animalToMap(animals.next()));
+        }
+        return result;
     }
 
     public List<Map<String, Object>> listAvailable() {
         List<Map<String, Object>> result = new ArrayList<>();
-        for (Animal animal : model.getAllAnimals()) {
-            if (animal.getStatus().equals("Available")) {
-                result.add(ModelMaps.animalToMap(animal));
-            }
+        AnimalIterator animals = new AnimalCollection(model.getAllAnimals()).createAvailableIterator();
+        while (animals.hasNext()) {
+            result.add(ModelMaps.animalToMap(animals.next()));
         }
         return result;
     }
@@ -72,32 +78,56 @@ public class AnimalService {
         Animal animal = requireAnimal(id);
         ProtectiveAnimalProxy proxy = new ProtectiveAnimalProxy(animal, currentUser);
         proxy.requireEditAccess();
+        boolean hasName = body.containsKey("name");
+        boolean hasSpecies = body.containsKey("species");
+        boolean hasBreed = body.containsKey("breed");
+        boolean hasAge = body.containsKey("age");
+        boolean hasIcon = body.containsKey("icon");
+        boolean hasStatus = body.containsKey("status");
+        boolean hasHealth = body.containsKey("healthStatus");
+        boolean hasNeeds = body.containsKey("needs");
+
+        // Check admin permission before validating admin-only fields so unauthorized
+        // callers always receive 403 rather than 400.
+        if (hasName || hasSpecies || hasBreed || hasAge || hasIcon || hasStatus) {
+            proxy.requireAdminAccess();
+        }
+
+        // Validate every provided field before mutating anything so a failed
+        // update never leaves the in-memory Animal partially modified.
+        String name = hasName ? ServiceUtil.requireText(body, "name", "Name") : null;
+        String species = hasSpecies ? ServiceUtil.requireChoice(body, "species", model.getSpecies().getAll(), "Species") : null;
+        String breed = hasBreed ? ModelMaps.text(body, "breed") : null;
+        int age = hasAge ? ServiceUtil.requireInt(body, "age", 0, 40, "Age") : 0;
+        String icon = hasIcon ? ModelMaps.text(body, "icon") : null;
+        String status = hasStatus ? ServiceUtil.requireChoice(body, "status", Arrays.asList(Animal.STATUSES), "Status") : null;
+        String health = hasHealth ? ServiceUtil.requireChoice(body, "healthStatus", Arrays.asList(Animal.HEALTH), "Health status") : null;
+        String needs = hasNeeds ? ModelMaps.text(body, "needs") : null;
+
         AnimalRecord record = proxy;
-        if (body.containsKey("name")) {
-            record.updateName(ServiceUtil.requireText(body, "name", "Name"));
+        if (hasName) {
+            record.updateName(name);
         }
-        if (body.containsKey("species")) {
-            record.updateSpecies(ServiceUtil.requireChoice(body, "species", model.getSpecies().getAll(), "Species"));
+        if (hasSpecies) {
+            record.updateSpecies(species);
         }
-        if (body.containsKey("breed")) {
-            record.updateBreed(ModelMaps.text(body, "breed"));
+        if (hasBreed) {
+            record.updateBreed(breed);
         }
-        if (body.containsKey("age")) {
-            record.updateAge(ServiceUtil.requireInt(body, "age", 0, 40, "Age"));
+        if (hasAge) {
+            record.updateAge(age);
         }
-        if (body.containsKey("icon")) {
-            record.updateIcon(ModelMaps.text(body, "icon"));
+        if (hasIcon) {
+            record.updateIcon(icon);
         }
-        if (body.containsKey("status")) {
-            record.updateStatus(ServiceUtil.requireChoice(body, "status", Arrays.asList(Animal.STATUSES), "Status"));
+        if (hasStatus) {
+            record.updateStatus(status);
         }
-        // Volunteer-allowed fields go last, so a refused field never leaves a half-applied edit.
-        if (body.containsKey("healthStatus")) {
-            record.updateHealthStatus(ServiceUtil.requireChoice(body, "healthStatus",
-                    Arrays.asList(Animal.HEALTH), "Health status"));
+        if (hasHealth) {
+            record.updateHealthStatus(health);
         }
-        if (body.containsKey("needs")) {
-            record.updateNeeds(ModelMaps.text(body, "needs"));
+        if (hasNeeds) {
+            record.updateNeeds(needs);
         }
         database.save(model);
         return ModelMaps.animalToMap(animal);
@@ -155,14 +185,6 @@ public class AnimalService {
         Animal animal = model.getAnimal(id);
         ServiceUtil.requireFound(animal, "No animal with that ID.");
         return animal;
-    }
-
-    private List<Map<String, Object>> toMaps(List<Animal> animals) {
-        List<Map<String, Object>> result = new ArrayList<>();
-        for (Animal animal : animals) {
-            result.add(ModelMaps.animalToMap(animal));
-        }
-        return result;
     }
 
     private List<Map<String, Object>> toCareMaps(Animal animal) {

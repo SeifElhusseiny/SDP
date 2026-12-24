@@ -34,7 +34,9 @@ public class RemoveLookupValueCommand implements AdminCommand {
         if (removedValue == null) {
             throw new IllegalStateException("This command has not been executed.");
         }
-        table.insert(index, removedValue);
+        if (!table.insert(index, removedValue)) {
+            throw new IllegalStateException("Could not restore \"" + removedValue + "\" into " + table.getName() + ".");
+        }
         removedValue = null;
     }
 

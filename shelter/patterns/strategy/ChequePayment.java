@@ -9,7 +9,7 @@ public class ChequePayment implements PaymentStrategy {
     @Override
     public boolean isValidDetail(int index, String value) {
         switch (index) {
-            case 0: return value.matches("[A-Za-z ]+");
+            case 0: return !value.trim().isEmpty() && value.matches("[A-Za-z ]+");
             case 1: return value.matches("\\d{6}");
             default: return false;
         }

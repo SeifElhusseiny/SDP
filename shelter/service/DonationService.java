@@ -13,7 +13,6 @@ import shelter.model.Donor;
 import shelter.model.ShelterModel;
 import shelter.model.User;
 import shelter.patterns.facade.DonationFacade;
-import shelter.patterns.observer.DonationCenter;
 import shelter.patterns.strategy.PaymentProcessor;
 
 public class DonationService {

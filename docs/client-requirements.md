@@ -104,8 +104,9 @@ to the feature that satisfies it and to the design pattern behind it.
 
 > *"We give animals food and medicine — the shelter should track what each animal
 > got."*
-> **R19 (must):** volunteers record care/resources per animal (item, quantity, date);
-> history is visible. → *Animals & care page; care records; care report.*
+> **R19 (must):** volunteers record care/resources per animal (item, quantity, date) and
+> run standardized species care routines; history is visible. → *Animals & care page;
+> care records (`POST /api/animals/{id}/care`); species care routines (`POST /api/animals/{id}/care-routine`, `AnimalCareTemplate` + `DogCare`/`CatCare`/`GeneralCare`).* **Pattern: Template Method.**
 
 ### 2.4 Shelter manager — Ms. Entesar (admin)
 
@@ -114,15 +115,17 @@ to the feature that satisfies it and to the design pattern behind it.
 > dashboards. → *Web app on a single URL; per-role sidebar menus; cookie login.*
 
 > *"Volunteers must never be able to delete animals or users — no matter what."*
-> **R21 (must):** server-side role enforcement on every sensitive operation, even if
-> a screen forgot to hide a button. → *AdminGuardProxy: every admin-only operation
-> checks the acting user's role before touching the real services, answering HTTP 403
-> otherwise.* **Pattern: Proxy.**
+> **R21 (must):** server-side role enforcement on every sensitive operation and field-level
+> edit protection on animal records. → *`ProtectiveAnimalProxy` (implements `AnimalRecord`)
+> enforces role-based field permissions on `PUT /api/animals/{id}` (Admin: all fields;
+> Volunteer: `healthStatus` & `needs` only; Adopter/Donor: HTTP 403), alongside route-level
+> admin guards.* **Pattern: Protection Proxy.**
 
 > *"People make mistakes. If I delete or rename a list value by accident, let me undo
 > it."*
-> **R22 (should):** undo and redo for lookup-table edits, showing what would be
-> undone. → *↩ Undo / ↪ Redo buttons with action labels.* **Pattern: Command.**
+> **R22 (should):** undo for lookup-table edits, showing the recorded action history.
+> → *`AdminInvoker` + `Add/Rename/RemoveLookupValueCommand`; `POST /api/lookups/undo` &
+> `GET /api/lookups/history`.* **Pattern: Command.**
 
 > *"Our lists change: new species arrive, new donation types, new volunteer skills. I
 > must be able to edit them myself."*
@@ -136,13 +139,14 @@ to the feature that satisfies it and to the design pattern behind it.
 > *Communication page (direct / role / channel tabs).* **Pattern: Strategy + Observer.**
 
 > *"Our followers should see animals that need homes."*
-> **R25 (should):** publish available animals as social posts and notify followers. →
-> *"Post available animals" one-click action; custom post composer.*
+> **R25 (should):** publish available animals as social posts and upload listings to an
+> external pet portal. → *"Post all available animals" action (`POST /api/communication/available-animals`)
+> via `PetPortalAdapter` (`AnimalListingPublisher` → `PetPortalApi`).* **Pattern: Adapter + Iterator + Strategy.**
 
 > *"The board asks for numbers every quarter: adoptions, donations, volunteer hours."*
 > **R26 (must):** an impact report with animals, adoptions, donations, volunteers,
-> events and care totals — as charts and as a printable text statement. → *Reports
-> page (charts) + text report endpoints.* **Pattern: Template Method (report skeletons).**
+> events, care totals, and available animals by species. → *Reports page (`/api/reports`),
+> traversing animals via `AnimalCollection` iterators.* **Pattern: Iterator.***
 
 > *"For every event I need registration, tickets, attendance and reminders."*
 > **R27 (must):** full event management including cancellation with notifications to
@@ -160,46 +164,44 @@ to the feature that satisfies it and to the design pattern behind it.
 
 | ID | Requirement (summary, client's words) | Priority | Implemented in | Pattern(s) |
 |---|---|---|---|---|
-| R1 | Multiple payment methods | must | Donate/Donations form (`/api/donations`) | Strategy, Factory |
-| R2 | Instant receipt | must | Receipt modal + `/api/donations/{id}/receipt` | — |
+| R1 | Multiple payment methods | must | Donate/Donations form (`/api/donations`) | Strategy, **Facade** |
+| R2 | Instant receipt | must | Receipt modal + `/api/donations/{id}/receipt` | Facade |
 | R3 | Yearly tax statement | should | Donor → Tax statement (`/api/donors/{id}/tax-statement`) | — |
 | R4 | Personal donation history + total | must | My donations (`/api/donations/mine`) | — |
-| R5 | In-kind donations with estimated value | should | Donation types lookup + in-kind flow | Factory (lookup) |
-| R6 | Donation notification to donor | should | Observer attach + notifications inbox | Observer, Strategy |
-| R7 | Live animal availability | must | `/api/animals/available`, badges | Iterator (filtered collection) |
+| R5 | In-kind donations with estimated value | should | Donation types lookup + in-kind flow | Facade |
+| R6 | Donation notification to donor & admins | should | `DonationCenter` + `NotificationService` + inbox | Observer, Strategy, Facade |
+| R7 | Live animal availability | must | `/api/animals/available`, badges | **Iterator** (`AvailableAnimalsIterator`) |
 | R8 | Live adoption price with extras | must | Adoption wizard preview (`/api/adoptions/package-preview`) | Decorator |
-| R9 | Online adoption application | must | Adoption wizard (`POST /api/adoptions`) | Factory (add-ons) |
-| R10 | Visible request status | must | My requests timeline (`/api/adoptions/mine`) | State |
-| R11 | Decision notification | should | `AdoptionRequest.approve/reject` + inbox | Observer, State |
+| R9 | Online adoption application | must | Adoption wizard (`POST /api/adoptions`) | Decorator (`AddOns`) |
+| R10 | Visible request status | must | My requests timeline (`/api/adoptions/mine`) | **State** |
+| R11 | Decision notification | should | `AdoptionService.approve/reject/complete` + inbox | **State**, Strategy |
 | R12 | Species/health filters that reset cleanly | should | Browse page filters | Iterator |
 | R13 | Animal detail view | must | Browse detail modal | — |
 | R14 | Assigned events + tasks | must | Volunteer home (`/api/events`) | Observer |
-| R15 | Self-registration + ticket | must | `POST /api/events/{id}/register` | Observer |
-| R16 | Skill-matched assignment | should | Recommended volunteers (`GET /api/events/{id}/recommended-volunteers`) | Iterator-ready |
+| R15 | Self-registration + ticket | must | `POST /api/events/{id}/register` | Observer, Strategy |
+| R16 | Skill-matched assignment | should | Recommended volunteers (`GET /api/events/{id}/recommended-volunteers`) | — |
 | R17 | Hours logging + total | must | Hours page (`POST /api/users/{id}/hours`) | — |
-| R18 | Volunteer certificate | nice | Certificate generator (`GET /api/users/{id}/certificate`) | Template Method* |
-| R19 | Care records per animal | must | Animals & care (`POST /api/animals/{id}/care`) | — |
-| R20 | Browser-based, role dashboards | must | Web app + sidebar menus | MVC, Singleton |
-| R21 | Server-side role enforcement | must | AdminGuardProxy on every admin operation | **Proxy** |
-| R22 | Undo/redo for list edits | should | Lookup Undo/Redo buttons + history endpoint | **Command** |
-| R23 | Editable reference tables | must | Lookup tables CRUD (`/api/lookups/**`) | Factory (regenerated dropdowns) |
-| R24 | Multi-channel communication | must | Communication page (`/api/communication/**`) | Strategy, Observer |
-| R25 | Social posting of available animals | should | `POST /api/communication/available-animals` | Strategy, Iterator |
-| R26 | Impact report (charts + text) | must | Reports page, `/api/reports`, `/api/reports/text` | **Template Method** |
-| R27 | Full event lifecycle | must | Events page + endpoints | Observer |
-| R28 | Durable persistence | must | JSON files, save-on-operation | Singleton, Façade |
+| R18 | Volunteer certificate | nice | Certificate generator (`GET /api/users/{id}/certificate`) | — |
+| R19 | Care records & species routines per animal | must | Animals & care (`POST /api/animals/{id}/care`, `/care-routine`) | **Template Method** (`AnimalCareTemplate`) |
+| R20 | Browser-based, role dashboards | must | Web app + sidebar menus + role login | MVC, Singleton, Factory Method, Strategy |
+| R21 | Server-side role & field-edit enforcement | must | `ProtectiveAnimalProxy` on `PUT /api/animals/{id}` + route guards | **Protection Proxy** |
+| R22 | Undo & history for lookup-table edits | should | Lookup Undo button + history (`POST /api/lookups/undo`, `GET /api/lookups/history`) | **Command** |
+| R23 | Editable reference tables | must | Lookup tables CRUD (`/api/lookups/**`) | Command |
+| R24 | Multi-channel communication | must | Communication page (`/api/communication/**`) | Strategy |
+| R25 | Social & external portal posting of available animals | should | `POST /api/communication/available-animals` (`PetPortalAdapter`) | **Adapter**, Iterator, Strategy |
+| R26 | Impact report (charts & breakdowns) | must | Reports page (`/api/reports`) | **Iterator** (`AnimalCollection`) |
+| R27 | Full event lifecycle | must | Events page + endpoints | Observer, Strategy |
+| R28 | Durable persistence | must | JSON files, save-on-operation | Singleton |
 
-\* The certificate is also produced through the same report-skeleton idea; its main
-grading role is feature completeness.
+**Pattern coverage from requirements:** State (`R10/R11`), Iterator (`R7/R12/R25/R26`),
+Facade (`DonationFacade` — `R1/R2/R5/R6`), Template Method (`AnimalCareTemplate` — `R19`),
+Protection Proxy (`ProtectiveAnimalProxy` — `R21`), Command (`AdminInvoker` + lookup commands — `R22/R23`),
+Adapter (`PetPortalAdapter` — `R25`).
 
-**Pattern coverage from requirements:** State (`R10/R11`), Iterator (`R7/R12/R25`),
-Façade (the whole system behind one boot — `R20/R28`), Template Method (`R26`),
-Proxy (`R21`), Command (`R22`), Adapter (bank gateway behind `R1` — see note below).
-
-**Adapter note:** under `R1`, the bank-transfer method processes payments through an
-external legacy bank SDK (piaster amounts, numeric return codes) that the system
-cannot modify. The `BankGateway` adapter translates between our strategy and that
-SDK — so `R1`'s "bank transfer" option is the Adapter's demonstration case.
+**Adapter note:** under `R25`, publishing available animals adapts each shelter `Animal`
+through `PetPortalAdapter` (implementing `AnimalListingPublisher`) into the external
+`PetPortalApi.uploadListing(title, description, tags)` interface, while retaining the
+shelter's existing social-media posts and subscriber notifications. See [`docs/patterns/adapter.md`](patterns/adapter.md).
 
 ---
 
