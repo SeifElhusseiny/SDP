@@ -127,7 +127,7 @@ refreshing or restarting never loses a confirmed operation.
 The heart of the project. Each pattern lists **where it lives** and **how to
 demonstrate it in the running app** — handy for a viva or grading session.
 
-### 1 · Singleton — `shelter/model/ShelterModel.java`, `shelter/database/JsonDatabase.java`
+### 1 · Singleton — `shelter/model/ShelterModel.java`, `shelter/database/JsonDatabase.java` ([diagram](docs/diagram/seperated_diagrams/patterns/singleton.pdf))
 
 - Private constructor + `getInstance()`; the whole JVM shares one data store and one
   file-persistence object.
@@ -136,58 +136,58 @@ demonstrate it in the running app** — handy for a viva or grading session.
 - **Demo:** data written through the API survives a server restart — the same
   `JsonDatabase` singleton wrote and reloads the files.
 
-### 2 · Factory Method + Dependency Injection — `shelter/patterns/factory/user/`
+### 2 · Factory Method + Dependency Injection — `shelter/patterns/factory/user/` ([diagram](docs/diagram/seperated_diagrams/patterns/factory-method.pdf))
 
 - Creator: `AbstractUserFactory` (`createUser` final workflow calling `createUserInstance`) · Concrete Creators: `AdminUserFactory`, `AdopterUserFactory`, `DonorUserFactory`, `VolunteerUserFactory`.
 - Built once in `Main.java` and **injected** into `JsonDatabase.load()`, `UserService`, `CommunicationService`, and `AuthRoutes`.
 - Public signup is restricted to the Adopter and Donor factories (`AuthenticationService`).
 
-### 3 · Strategy — `shelter/patterns/strategy/`
+### 3 · Strategy — `shelter/patterns/strategy/` ([diagram](docs/diagram/seperated_diagrams/patterns/strategy.pdf))
 
 - **Payments:** `PaymentStrategy` (`getRequiredDetails`, `isValidDetail`, `pay`, `getReference`) with `CashPayment`, `CardPayment`, `BankTransferPayment`, and `ChequePayment`, coordinated by `PaymentProcessor`. The donation form asks `GET /api/payment-details` which fields the chosen strategy needs and masks stored references (`Card ****1111`).
 - **Notifications:** `NotificationStrategy` (`send`) with `EmailNotification`, `SMSNotification`, and `SocialMediaNotification`, swapped at runtime by `NotificationService`.
 
-### 4 · Decorator — `shelter/patterns/decorator/`
+### 4 · Decorator — `shelter/patterns/decorator/` ([diagram](docs/diagram/seperated_diagrams/patterns/decorator.pdf))
 
 - Component: `AdoptionPackage` (`getCost`, `getDescription`) · Concrete Component: `BasicAdoption` (base fee **500 EGP**) · Decorator: `PackageDecorator` · Concrete Decorators: `VaccinationDecorator` (+300), `MicrochipDecorator` (+200), `NeuteringDecorator` (+400), `StarterKitDecorator` (+250).
 - `AddOns.build()` wraps `BasicAdoption` with each selected decorator; `JsonDatabase` rebuilds the same chain from the saved add-on names on load.
 - **Demo:** tick add-ons in the adoption wizard — description and total update live via `POST /api/adoptions/package-preview`.
 
-### 5 · Observer — `shelter/patterns/observer/`
+### 5 · Observer — `shelter/patterns/observer/` ([diagram](docs/diagram/seperated_diagrams/patterns/observer.pdf))
 
 - `Subject` (`attach`, `detach`, `notifyObservers`) is implemented by `DonationCenter` (long-lived shelter subject for donation alerts) and `Event` (registered users); `Observer` (`update`) is implemented by every `User`.
 - `User.update()` delivers real-time alerts exclusively into the user's **In-app** inbox, cleanly separated from Strategy channel messages (`Email`, `SMS`, `Social media`).
 
-### 6 · State — `shelter/patterns/state/`
+### 6 · State — `shelter/patterns/state/` ([diagram](docs/diagram/seperated_diagrams/patterns/state.pdf))
 
 - Context: `AdoptionRequest` · State: `AdoptionState` · Concrete States: `PendingState`, `ApprovedState`, `RejectedState`, `CompletedState`.
 - Transitions (`Pending → Approved → Completed` or `Pending → Rejected`) are enforced inside the state classes themselves, eliminating status conditionals in `AdoptionService`. Saved status text is restored via `AdoptionStates.fromName()`.
 
-### 7 · Iterator — `shelter/patterns/iterator/`
+### 7 · Iterator — `shelter/patterns/iterator/` ([diagram](docs/diagram/seperated_diagrams/patterns/iterator.pdf))
 
 - Aggregate: `AnimalAggregate` / `AnimalCollection` (encapsulates a private `Animal[]`) · Iterator: `AnimalIterator` · Concrete Iterators: `AllAnimalsIterator` and `AvailableAnimalsIterator`.
 - Used in `ReportService`, `AnimalService`, and `CommunicationService` to traverse all or only available animals uniformly without exposing storage details.
 
-### 8 · Facade — `shelter/patterns/facade/`
+### 8 · Facade — `shelter/patterns/facade/` ([diagram](docs/diagram/seperated_diagrams/patterns/facade.pdf))
 
 - `DonationFacade.donate()` hides the multi-step donation subsystem (`PaymentProcessor`, `ShelterModel`, `Donation`, `DonationCenter`, `NotificationService`, `JsonDatabase`) behind one call used by `DonationService`.
 
-### 9 · Protection Proxy — `shelter/patterns/proxy/`
+### 9 · Protection Proxy — `shelter/patterns/proxy/` ([diagram](docs/diagram/seperated_diagrams/patterns/proxy.pdf))
 
 - Subject: `AnimalRecord` · RealSubject: `Animal` · Proxy: `ProtectiveAnimalProxy`.
 - `AnimalService.update()` interacts through `ProtectiveAnimalProxy`: Admins may update all fields, Volunteers may update only `healthStatus` and `needs`, and Adopters/Donors are denied (`SecurityException` → HTTP `403`).
 
-### 10 · Template Method — `shelter/patterns/template/`
+### 10 · Template Method — `shelter/patterns/template/` ([diagram](docs/diagram/seperated_diagrams/patterns/template-method.pdf))
 
 - AbstractClass: `AnimalCareTemplate` locks the 4-step workflow (`examine` → `provideTreatment` → `provideFood` → `updateHealthStatus`) in `public final careForAnimal(Animal)`; the four steps are `protected`, so only the template method can run them.
 - ConcreteClasses: `DogCare`, `CatCare`, `GeneralCare`. Exposed via `POST /api/animals/{id}/care-routine` for Admins and Volunteers.
 
-### 11 · Command — `shelter/patterns/command/`
+### 11 · Command — `shelter/patterns/command/` ([diagram](docs/diagram/seperated_diagrams/patterns/command.pdf))
 
 - Command: `AdminCommand` · ConcreteCommands: `AddLookupValueCommand`, `RenameLookupValueCommand`, `RemoveLookupValueCommand` · Receiver: `LookupTable` · Invoker: `AdminInvoker`.
 - Powers `LookupService` edits with in-memory history (`GET /api/lookups/history`) and undo (`POST /api/lookups/undo`).
 
-### 12 · Adapter — `shelter/patterns/adapter/`
+### 12 · Adapter — `shelter/patterns/adapter/` ([diagram](docs/diagram/seperated_diagrams/patterns/adapter.pdf))
 
 - Target: `AnimalListingPublisher` · Adapter: `PetPortalAdapter` · Adaptee: `PetPortalApi` · Client: `CommunicationService`.
 - Adapts shelter `Animal` records into external listing calls (`uploadListing(title, description, tags)`) when publishing available animals via `POST /api/communication/available-animals`.
@@ -500,7 +500,16 @@ frontend/
                              volunteer/ (3)      shared/ (Profile, Notifications)
 
 data/                        JSON persistence (created on first run)
-docs/                        report/ · diagram/ · RUN_STEPS.md · screenshots/ · task document
+docs/
+  report/                    52-page LaTeX technical report (report.tex · report.pdf · figures/)
+  diagram/
+    core/                    Unified core domain + all 12 GoF patterns diagram (all-patterns-core.*)
+    seperated_diagrams/      4-page breakdown (class-diagram.pdf, page1–page4) + patterns/ (12 standalone pattern diagrams)
+    extra_diagrams/          Full-system unified diagrams (all-patterns-diagram.*, all-patterns-diagram-labeled.*)
+  screenshots/               Web UI screenshots
+  RUN_STEPS.md               Quick-start guide & troubleshooting
+  client-requirements.pdf    Stakeholder requirements document
+  Major Task SP 2026.docx    Course task specification
 ```
 
 ## 🤝 Team Workflow & Git
@@ -517,9 +526,12 @@ docs/                        report/ · diagram/ · RUN_STEPS.md · screenshots/
 
 ## 📚 Documentation
 
-- [`docs/report/report.pdf`](docs/report/report.pdf) — full 50-page LaTeX technical project report (`docs/report/report.tex` + dedicated UML 2.5 figures)
-- [`docs/diagram/all-patterns-diagram.pdf`](docs/diagram/all-patterns-diagram.pdf) — single-page unified UML class diagram combining all 12 GoF design patterns, MVC, and core model classes (`all-patterns-diagram.drawio`)
-- [`docs/diagram/class-diagram.pdf`](docs/diagram/class-diagram.pdf) — 4-page breakdown UML class diagram (core + all 12 design patterns + MVC; editable `.drawio` sources in `docs/diagram/`)
+- [`docs/report/report.pdf`](docs/report/report.pdf) — full 52-page LaTeX technical project report (`docs/report/report.tex` + dedicated strict UML 2.5 figures)
+- [`docs/diagram/core/all-patterns-core.pdf`](docs/diagram/core/all-patterns-core.pdf) — unified strict UML 2.5 class diagram combining all 12 GoF design patterns and the core domain model (`all-patterns-core.drawio`)
+- [`docs/diagram/seperated_diagrams/class-diagram.pdf`](docs/diagram/seperated_diagrams/class-diagram.pdf) — 4-page breakdown UML 2.5 class diagram (`page1-core` through `page4-phase2` `.drawio` & `.pdf`)
+- [`docs/diagram/seperated_diagrams/patterns/`](docs/diagram/seperated_diagrams/patterns/) — 12 standalone per-pattern strict UML 2.5 diagrams (`.drawio` & `.pdf` for Singleton, Factory Method, Strategy, Decorator, Observer, State, Iterator, Facade, Protection Proxy, Template Method, Command, and Adapter)
+- [`docs/diagram/extra_diagrams/all-patterns-diagram.pdf`](docs/diagram/extra_diagrams/all-patterns-diagram.pdf) & [`all-patterns-diagram-labeled.pdf`](docs/diagram/extra_diagrams/all-patterns-diagram-labeled.pdf) — full-system unified diagrams including service, route, and view layers
+- [`docs/client-requirements.pdf`](docs/client-requirements.pdf) — stakeholder requirements document
 - [`docs/RUN_STEPS.md`](docs/RUN_STEPS.md) — quick-start run guide + troubleshooting table
 - [`docs/Major Task SP 2026.docx`](docs/Major%20Task%20SP%202026.docx) — the course task description
 

@@ -333,12 +333,44 @@ All shelter data is persisted in six UTF-8 JSON files under \code{data/}, manage
 \end{table}
 
 \subsection{Client Requirements Analysis and Traceability}
-Prior to implementation, 20-minute semi-structured in-person interviews were conducted with four representative shelter stakeholders, followed by a live walkthrough and feedback round on the running web application (documented in \code{docs/client-requirements.md}):
+Prior to implementation, requirements were elicited directly from representative shelter users to extend the base CSE336 course specification into a realistic operational platform. Table~\ref{tab:req-method} summarizes the elicitation protocol.
+
+\begin{table}[H]
+  \centering
+  \caption{Stakeholder Requirements Elicitation Methodology}
+  \label{tab:req-method}
+  \small
+  \begin{tabularx}{\textwidth}{>{\bfseries}l >{\raggedright\arraybackslash}X}
+    \toprule
+    Dimension & Methodology Details \\
+    \midrule
+    Timeline & First two weeks of November 2026 (initial interviews followed by prototype feedback). \\
+    Technique & 20-minute semi-structured in-person interviews, followed by a live walkthrough of the running web application and a second-round feedback session. \\
+    Interviewees & Four representative non-profit shelter stakeholders: the shelter manager (Admin), a monthly donor (Donor), a prospective adopter (Adopter), and an active weekend volunteer (Volunteer). \\
+    Output & 28 numbered, MoSCoW-prioritized requirements (\code{R1--R28}), each traced directly to an implemented feature, REST route, and GoF design pattern. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsubsection*{Stakeholder Interview Findings}
 \begin{itemize}
-  \item \textbf{Donor Persona (Mariam, monthly contributor):} Emphasized flexible payment methods (\code{R1}), immediate official receipts (\code{R2}), annual tax statements separating cash vs.\ in-kind gifts (\code{R3}, \code{R5}), private donation history (\code{R4}), and confirmation alerts on preferred channels (\code{R6}).
-  \item \textbf{Adopter Persona (Omar, online browser):} Requested real-time availability filtering (\code{R7}, \code{R12}), transparent live cost previews when adding extras (\code{R8}), online applications (\code{R9}), visible status timelines (\code{R10}), instant decision alerts (\code{R11}), and full pet profiles (\code{R13}).
-  \item \textbf{Volunteer Persona (Nour, weekend dog walker):} Needed clear assigned event tasks (\code{R14}), self-registration with personal tickets (\code{R15}), skill-based event recommendations (\code{R16}), hour logging and certificates (\code{R17}, \code{R18}), and structured per-animal care logging and species routines (\code{R19}).
-  \item \textbf{Shelter Manager Persona (Ms.\ Entesar, administrator):} Required a zero-install browser interface (\code{R20}), strict field-level edit protection on animals (\code{R21}), undoable edits to configurable reference lists (\code{R22}, \code{R23}), multi-channel outreach and external pet-portal publishing (\code{R24}, \code{R25}), quarterly board impact reports (\code{R26}), full event management (\code{R27}), and automatic persistence across restarts (\code{R28}).
+  \item \textbf{Donor --- Mariam (donates monthly, works full-time):}
+  \emph{``I want to choose how I pay---sometimes cash at the shelter, sometimes my card, sometimes a bank transfer.''} (\code{R1}, Must) --- drove \textbf{Strategy} + \textbf{Facade}.
+  \emph{``I need an official receipt immediately, not next week''} (\code{R2}, Must, \code{R-0001} numbering) and \emph{``at the end of the year I need one paper with everything I donated, for taxes''} (\code{R3}, Should).
+  She also requested private donation history with running totals (\code{R4}, Must), in-kind supply donations with estimated values separated from cash totals (\code{R5}, Should), and confirmation notifications on preferred channels (\code{R6}, Should).
+
+  \item \textbf{Adopter --- Omar (browses online before visiting):}
+  \emph{``Show me only the animals that are actually available right now---not a stale list''} (\code{R7}, Must) and \emph{``before I commit, tell me the full price---the base fee and whatever extras I add''} (\code{R8}, Must) --- drove \textbf{Iterator} and \textbf{Decorator}.
+  He also required online applications tied to his account (\code{R9}, Must), a visible request status timeline (\code{R10}, Must, \textbf{State}), instant approval/rejection notifications (\code{R11}, Should), resettable species/health gallery filters (\code{R12}, Should), and full animal detail profiles (\code{R13}, Must).
+
+  \item \textbf{Volunteer --- Nour (weekend dog walker):}
+  \emph{``Show me which events I'm assigned to and what my task is''} (\code{R14}, Must) and \emph{``if an event interests me, let me register and give me proof---a ticket''} (\code{R15}, Must, \code{EVT\{id\}-U\{userId\}}).
+  She further requested skill-matched assignment recommendations (\code{R16}, Should), logged hours with accumulated totals (\code{R17}, Must), formatted volunteer certificates blocked until $>0$ hour is logged (\code{R18}, Nice-to-have), and structured per-animal care logging plus standardized species care routines (\code{R19}, Must, \textbf{Template Method}).
+
+  \item \textbf{Shelter Manager --- Ms.\ Entesar (administrator):}
+  \emph{``I don't want to install anything. Open a page, log in, work''} (\code{R20}, Must, single-URL web SPA) and \emph{``volunteers must never be able to delete animals or users---no matter what''} (\code{R21}, Must, \textbf{Protection Proxy}).
+  \emph{``People make mistakes. If I delete or rename a list value by accident, let me undo it''} (\code{R22}, Should, \textbf{Command}) alongside full CRUD over five editable reference tables (\code{R23}, Must).
+  She also required multi-channel direct/role/channel messaging (\code{R24}, Must, \textbf{Strategy}), publishing available animals to social channels and an external pet portal (\code{R25}, Should, \textbf{Adapter} + \textbf{Iterator}), quarterly board impact reports (\code{R26}, Must), full event lifecycle with cancellation notifications (\code{R27}, Must, \textbf{Observer}), and immediate persistence across restarts (\code{R28}, Must, \textbf{Singleton}).
 \end{itemize}
 
 Table~\ref{tab:rtm} provides the complete \textbf{Requirements Traceability Matrix (R1--R28)}, mapping every stakeholder requirement to its MoSCoW priority, implementing screen/endpoint, and underlying design pattern(s).
@@ -677,16 +709,16 @@ server.setExecutor(Executors.newSingleThreadExecutor());
 \end{lstlisting}
 
 \subsection{Complete Unified Class Diagram}
-Figure~\ref{fig:full-uml} shows the unified strict UML 2.5 class diagram combining all twelve GoF design patterns and the core domain model (a full-resolution editable version is available in \code{docs/diagram/all-patterns-core.pdf} and the four-page breakdown in \code{docs/diagram/class-diagram.pdf}).
+Figure~\ref{fig:full-uml} shows the unified strict UML 2.5 class diagram combining all twelve GoF design patterns and the core domain model (a full-resolution editable version is available in \code{docs/diagram/core/all-patterns-core.pdf} and the four-page breakdown in \code{docs/diagram/class-diagram.pdf}).
 
-\umlfig{1.0}{../diagram/all-patterns-core.pdf}{Unified Strict UML 2.5 Class Diagram of PawKind (All 12 GoF Patterns \& Core Domain Model)}{fig:full-uml}
+\umlfig{1.0}{../diagram/core/all-patterns-core.pdf}{Unified Strict UML 2.5 Class Diagram of PawKind (All 12 GoF Patterns \& Core Domain Model)}{fig:full-uml}
 
 % ---------------------------------------------------------------------
 % SECTION 5: SYSTEM FUNCTIONALITIES
 % ---------------------------------------------------------------------
 \section{System Functionalities}
 
-PawKind exposes \textbf{65 REST API endpoints} across 10 controller classes in \code{shelter/web/}, organized into eight core functional modules. Table~\ref{tab:routes} maps each controller to its endpoint paths and access rules, followed by module-level functional descriptions.
+PawKind exposes \textbf{65 REST API endpoints} across 10 controller classes in \code{shelter/web/}, organized into core operational modules and a dedicated dynamic lookup-table administration engine. Table~\ref{tab:routes} maps each controller to its endpoint paths and access rules.
 
 \begin{table}[H]
   \centering
@@ -711,30 +743,87 @@ PawKind exposes \textbf{65 REST API endpoints} across 10 controller classes in \
   \end{tabularx}
 \end{table}
 
+\subsection{Core Module Management}
+Every operational workflow is encapsulated inside a dedicated view-agnostic service class in \code{shelter/service/} that enforces validation, referential integrity, role ownership, and immediate persistence:
+
 \begin{enumerate}
-  \item \textbf{Authentication \& User Management (\code{AuthRoutes}, \code{UserRoutes}):}
-  Email/password login with polymorphic role verification, public signup restricted to \emph{Adopter} and \emph{Donor} roles, duplicate-email enforcement, admin CRUD for all four user roles, guarded deletion (blocked if donation or adoption history exists; automatically detaches from events and \code{DonationCenter}), self-service profile editing, and per-channel notification inbox (\code{Email}, \code{SMS}, \code{Social media}, and \code{In-app}).
+  \item \textbf{Authentication \& User Management (\code{AuthenticationService}, \code{UserService}):}
+  Handles email/password authentication with polymorphic role verification (\code{User.verifyRoleAccess()}), public self-signup restricted strictly to \emph{Adopter} and \emph{Donor} roles, case-insensitive duplicate-email enforcement, and full admin CRUD across all four user roles via injected \code{AbstractUserFactory} instances. Self-service profile updates (\code{PUT /api/me/profile}) allow any authenticated user to edit contact info, role-specific attributes (\code{homeType}, \code{skill}, \code{availability}), and preferred notification channels (\code{Email}, \code{SMS}, \code{Social media}). Guarded user deletion rejects removing users with existing donation or adoption records (\code{409 Conflict}) and automatically detaches deleted users from \code{DonationCenter} and all registered \code{Event} subjects.
 
-  \item \textbf{Animal \& Care Management (\code{AnimalRoutes}, \code{AnimalService}):}
-  Public gallery of available pets, admin creation/deletion (blocked if adoption requests exist), role-guarded editing via \code{ProtectiveAnimalProxy} (admins edit all fields; volunteers edit only \code{healthStatus} and \code{needs}), individual care/resource recording, automated 4-step species care routines (\code{DogCare}, \code{CatCare}, \code{GeneralCare}), and chronological care history tracking.
+  \item \textbf{Animal \& Care Management (\code{AnimalService}):}
+  Manages shelter animal intake, public available-pet browsing (via \code{AvailableAnimalsIterator}), full admin catalog listing (via \code{AllAnimalsIterator}), per-animal avatar icons, and guarded deletion (blocked with HTTP \code{409} if any \code{AdoptionRequest} references the animal). All field updates pass through \code{ProtectiveAnimalProxy} implementing \code{AnimalRecord} so Admins edit all eight mutable fields while Volunteers can update only \code{healthStatus} and \code{needs}. Care management supports both ad-hoc resource logging (\code{POST /api/animals/\{id\}/care} validated against the \code{Care and resource types} lookup table) and standardized 4-step species routines (\code{POST /api/animals/\{id\}/care-routine}) executed via \code{DogCare}, \code{CatCare}, or \code{GeneralCare}.
 
-  \item \textbf{Adoption Management (\code{AdoptionRoutes}, \code{AdoptionService}):}
-  Live adoption-package cost and description preview (\code{POST /api/adoptions/package-preview}) powered by Decorator add-ons (\emph{Vaccination, Microchip, Neutering, Starter Kit}), request submission for available animals, and strict State-driven lifecycle transitions (\code{Pending} $\rightarrow$ \code{Approved} $\rightarrow$ \code{Completed}, or \code{Pending} $\rightarrow$ \code{Rejected}). Approving a request automatically marks the animal as \emph{Adopted} and notifies the adopter on their preferred channels.
+  \item \textbf{Adoption Management (\code{AdoptionService}):}
+  Powers live adoption-package cost and description previews (\code{POST /api/adoptions/package-preview}) via Decorator add-ons (\emph{Vaccination, Microchip, Neutering, Starter kit}), online adoption applications restricted to \code{"Available"} animals, and strict State-driven administrative decisions (\code{Pending} $\rightarrow$ \code{Approved} $\rightarrow$ \code{Completed}, or \code{Pending} $\rightarrow$ \code{Rejected}). Approving a request transitions the animal to \code{"Adopted"} and notifies the adopter across preferred channels; competing pending requests for that animal are blocked from double-approval with HTTP \code{409}.
 
-  \item \textbf{Donation Management (\code{DonationRoutes}, \code{DonationService}):}
-  Monetary donations with dynamic payment-method validation (\emph{Cash, Card, Bank transfer, Cheque}) and masked references (e.g., \code{Card ****1111}), in-kind supply donations with estimated values, single-call orchestration through \code{DonationFacade}, instant formatted receipts (\code{R-0001}), donor history tracking, admin edit/delete with automatic total reconciliation, and yearly tax statements separating money vs.\ in-kind contributions.
+  \item \textbf{Donation \& Financial Receipts Management (\code{DonationService}, \code{DonationFacade}):}
+  Coordinates monetary donations (dynamic validation and masked reference capture across \emph{Cash, Card, Bank transfer, Cheque}) and in-kind supply donations with estimated values through one \code{DonationFacade.donate()} call. Generates printable receipts (\code{R-0001}), enforces donor-scoped history visibility (\code{GET /api/donations/mine}), reconciles \code{Donor.totalDonated} automatically whenever an admin edits or deletes a donation, and compiles yearly tax statements separating monetary vs.\ in-kind totals.
 
-  \item \textbf{Event \& Volunteer Management (\code{EventRoutes}, \code{EventService}):}
-  Event creation/update/cancellation with automatic Observer notifications to all registered attendees, capacity-checked registration issuing unique tickets (\code{EVT\{id\}-U\{userId\}}), skill-matched volunteer recommendations, volunteer task assignment with channel confirmation, attendance tracking, broadcast reminders, volunteer hour logging, and formatted volunteer certificates.
+  \item \textbf{Event \& Volunteer Coordination (\code{EventService}, \code{UserService}):}
+  Supports full event CRUD with automatic Observer notifications to all registered attendees upon schedule edits, broadcast reminders, or cancellations. Enforces capacity limits during self-registration and issues unique tickets (\code{EVT\{id\}-U\{userId\}}). Provides skill-matched volunteer recommendations (\code{GET /api/events/\{id\}/recommended-volunteers}), task assignments with preferred-channel confirmation, attendance check-in tracking, volunteer hour logging, and formatted volunteer certificates (guarded so at least one logged hour is required).
 
-  \item \textbf{Communication \& External Outreach (\code{CommunicationRoutes}, \code{CommunicationService}):}
-  Direct messaging to a single user on a selected channel, broadcast to all users of a role on their preferred channels, broadcast to subscribers of a specific channel, custom social-media posts, and one-click available-animal outreach that traverses available pets via \code{AvailableAnimalsIterator} and publishes each listing to \code{PetPortalApi} via \code{PetPortalAdapter}.
+  \item \textbf{Communication \& External Outreach (\code{CommunicationService}):}
+  Enables administrators to send targeted messages to a single user on a selected channel, broadcast to all users of a chosen role on their preferred channels, broadcast to all subscribers of a specific channel, publish custom social-media posts, and trigger one-click available-animal outreach (\code{POST /api/communication/available-animals}) that iterates available pets via \code{AvailableAnimalsIterator} and publishes each listing to \code{PetPortalApi} via \code{PetPortalAdapter}.
 
-  \item \textbf{Lookup Tables \& Undoable Administration (\code{LookupRoutes}, \code{LookupService}):}
-  Duplicate-safe CRUD over five dynamic lookup tables (\emph{Species, Volunteer skills, Event categories, Donation types, Care and resource types}). Every mutation executes through \code{AdminInvoker} as an \code{AdminCommand}, enabling live history inspection (\code{GET /api/lookups/history}) and one-click undo (\code{POST /api/lookups/undo}).
+  \item \textbf{Impact Reports \& Analytics (\code{ReportService}):}
+  Provides a read-only aggregation endpoint (\code{GET /api/reports}) summarizing animal counts by status and available counts by species (traversed via \code{AnimalCollection}), adoption approval/rejection/completion tallies and collected package fees, donation totals broken down by donation type, total logged volunteer hours, event registration vs.\ attendance rates, and care-resource consumption metrics visualized via Recharts on the Admin dashboard.
+\end{enumerate}
 
-  \item \textbf{Impact Reports \& Analytics (\code{ReportRoutes}, \code{ReportService}):}
-  Read-only aggregation endpoint (\code{GET /api/reports}) summarizing animal counts by status and available counts by species (via \code{AnimalCollection} iterators), adoption approval/completion rates and collected fees, donation totals by type, total volunteer hours, event attendance rates, and care-resource consumption.
+Table~\ref{tab:module-guards} summarizes the key business invariants and referential-integrity guards enforced across these core modules.
+
+\begin{table}[H]
+  \centering
+  \caption{Core Module Business Invariants and Referential-Integrity Guards}
+  \label{tab:module-guards}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.10}
+  \renewcommand{\code}[1]{\texttt{\scriptsize #1}}
+  \begin{tabularx}{\textwidth}{>{\bfseries}l >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}X}
+    \toprule
+    Module & Guarded Operation & Enforced Invariant / Domain Rule \\
+    \midrule
+    Users & \code{DELETE /api/users/\{id\}} & Rejected (\code{409}) if user has donations or adoption requests; otherwise auto-detaches from \code{DonationCenter} and all \code{Event} observer lists. \\
+    Animals & \code{DELETE /api/animals/\{id\}} & Rejected (\code{409}) if any \code{AdoptionRequest} references the animal, preserving adoption audit history. \\
+    Animals & \code{PUT /api/animals/\{id\}} & Pre-validates all fields and checks \code{ProtectiveAnimalProxy} before mutating so rejected calls never leave partial updates. \\
+    Adoptions & \code{POST .../approve} & Verifies \code{animal.status == "Available"}; sets animal to \code{"Adopted"}; blocks double-approval of competing pending requests (\code{409}). \\
+    Donations & \code{PUT} / \code{DELETE /donations/\{id\}} & Automatically recalculates \code{Donor.totalDonated} so donor running totals never drift from the donation ledger. \\
+    Events & \code{POST /events/\{id\}/register} & Blocks duplicate registrations and rejects registration once \code{registered >= capacity} (\code{409}); attaches user as Observer. \\
+    Volunteers & \code{GET /users/\{id\}/certificate} & Blocked (\code{409}) unless \code{volunteer.hoursWorked > 0}, ensuring certificates reflect verified service. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{CRUD Lookup Tables Management}
+Rather than hard-coding shelter categories as fixed Java enums or static frontend arrays, PawKind centralizes all configurable vocabularies inside \textbf{five dynamic \code{LookupTable} instances} held by \code{ShelterModel} and persisted in \code{data/lookups.json}. Whenever an administrator adds, renames, or deletes a value, \code{GET /api/options} immediately reflects the updated list so every React dropdown and backend \code{ServiceUtil.requireChoice()} validator stays synchronized with zero code changes or restarts. Table~\ref{tab:lookups} lists all five managed tables, their seeded defaults, and downstream consumers.
+
+\begin{table}[H]
+  \centering
+  \caption{Dynamic CRUD Lookup Tables Managed by \code{LookupService} (\code{data/lookups.json})}
+  \label{tab:lookups}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \renewcommand{\code}[1]{\texttt{\scriptsize #1}}
+  \begin{tabularx}{\textwidth}{>{\bfseries}l >{\raggedright\arraybackslash}p{4.8cm} >{\raggedright\arraybackslash}X}
+    \toprule
+    Lookup Table & Default Seeded Values & Consuming Services \& Frontend Forms \\
+    \midrule
+    \code{Species} & \code{Dog}, \code{Cat}, \code{Rabbit}, \code{Bird} & \code{AnimalService.add/update}, \code{ReportService} species breakdown, Admin animal form \& Adopter browse filter. \\
+    \code{Volunteer skills} & \code{Dog walking}, \code{Cleaning}, \code{Vet assistance}, \code{Fostering} & \code{UserService} volunteer profiles, \code{EventService} \code{requiredSkill} \& skill-matched recommendations. \\
+    \code{Event categories} & \code{Adoption day}, \code{Vaccination campaign}, \code{Fundraiser} & \code{EventService.create/update}, Admin event creation form \& event calendar badges. \\
+    \code{Donation types} & \code{Money}, \code{Pet food}, \code{Medicine}, \code{Blankets} & \code{DonationService.make}, \code{DonationFacade} (money vs.\ in-kind branching), Donor form \& Report charts. \\
+    \code{Care and resource types} & \code{Food}, \code{Vaccine}, \code{Medicine}, \code{Vet check-up}, \code{Grooming} & \code{AnimalService.recordCare}, Volunteer/Admin care drawer \& Report care-consumption summary. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Command-Backed CRUD and Undo Mechanics (\code{LookupService.java}):}
+Every lookup mutation follows a strict five-step pipeline through \code{LookupRoutes} and \code{LookupService}:
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item \textbf{Table Resolution:} \code{findTable(tableName)} matches the requested table name case-insensitively or throws \code{IllegalArgumentException} (HTTP \code{400}).
+  \item \textbf{Duplicate \& Input Validation:} \code{addValue()} and \code{updateValue()} trim non-empty text via \code{ServiceUtil.requireText()} and reject duplicate values with \code{IllegalStateException} (HTTP \code{409 Conflict}) before modifying state or pushing onto history.
+  \item \textbf{Command Execution:} Mutations run inside \code{synchronized} methods through \code{AdminInvoker.run(...)} using \code{AddLookupValueCommand}, \code{RenameLookupValueCommand}, or \code{RemoveLookupValueCommand} (using 0-based backend indices mapped from 1-based UI numbering).
+  \item \textbf{Immediate Persistence:} Upon command success, \code{database.save(model)} writes the updated map to \code{data/lookups.json}.
+  \item \textbf{Audit History \& LIFO Undo:} Administrators inspect recent changes newest-first via \code{GET /api/lookups/history} and revert accidental renames or deletions in one click via \code{POST /api/lookups/undo}, which invokes \code{AdminInvoker.undo()} (reinserting deleted values at their exact original index via \code{LookupTable.insert()}) and persists the restored state to disk.
 \end{enumerate}
 
 \subsection{Complete REST API Endpoint Reference}
@@ -1392,20 +1481,20 @@ When a volunteer sends \code{PUT /api/animals/2} with \code{\{"healthStatus": "R
 Every animal care routine in the shelter must execute four mandatory steps in exact order---examine, treat, feed, and update health status---while recording each step as an auditable \code{CareRecord}. Allowing each species class to implement the entire workflow independently risks skipping examination or forgetting to log records. Template Method guarantees workflow compliance while enabling clean species-level customization.
 
 \textbf{How We Apply It in PawKind:}
-Abstract \code{AnimalCareTemplate} locks the 4-step workflow inside \code{public final List<CareRecord> careForAnimal(Animal)} (marked \code{\{leaf\}} in UML 2.5), calling concrete default steps (\code{examine}, \code{provideFood}), abstract required steps (\code{provideTreatment}, \code{updateHealthStatus}), and the private helper \code{recordStep()} to attach each \code{CareRecord} onto the \code{Animal}. Three concrete subclasses customize the steps: \code{DogCare} (canine vaccination, 2$\times$ food, grooming), \code{CatCare} (parasite treatment, grooming), and \code{GeneralCare} (preventive medicine, follow-up vet check-up). \code{AnimalService.runCareRoutine()} selects the matching subclass via \code{POST /api/animals/\{id\}/care-routine}. In the current codebase, the four step methods are declared \code{public}; narrowing them to \code{protected} so callers outside \code{shelter.patterns.template} cannot bypass \code{careForAnimal()} is documented in Section~\ref{sec:limitations}.
+Abstract \code{AnimalCareTemplate} locks the 4-step workflow inside its sole public entry point \code{public final List<CareRecord> careForAnimal(Animal)} (marked \code{\{leaf\}} in UML 2.5). All four step methods are declared \code{protected} (\code{\#} in UML)---concrete defaults \code{examine} and \code{provideFood}, plus abstract required hooks \code{provideTreatment} and \code{updateHealthStatus}---while the private helper \code{recordStep()} attaches each \code{CareRecord} onto the \code{Animal}. Declaring the four step methods \code{protected} rather than \code{public} prevents external callers outside \code{shelter.patterns.template} from invoking individual steps directly or skipping the fixed sequence. Three concrete subclasses customize the protected steps: \code{DogCare} (canine vaccination, 2$\times$ food, grooming), \code{CatCare} (parasite treatment, grooming), and \code{GeneralCare} (preventive medicine, follow-up vet check-up). \code{AnimalService.runCareRoutine()} selects the matching subclass via \code{POST /api/animals/\{id\}/care-routine}.
 
 \patfig{0.92}{figures/template-method.pdf}{Template Method Pattern --- Strict UML 2.5 Class Diagram}{fig:pat-template}
 
 \textbf{Class Relationships (Figure~\ref{fig:pat-template}):}
 \begin{itemize}
-  \item \textbf{Generalization:} \code{DogCare}, \code{CatCare}, and \code{GeneralCare} inherit from abstract \code{AnimalCareTemplate} and override the species-specific primitive operations.
+  \item \textbf{Generalization:} \code{DogCare}, \code{CatCare}, and \code{GeneralCare} inherit from abstract \code{AnimalCareTemplate} and override the \code{protected} species-specific primitive operations.
   \item \textbf{Dependencies:} \code{AnimalCareTemplate} depends on \code{Animal} (\code{cares for}) to update health and attach records, and creates (\code{«create»}) \code{CareRecord} objects at each step.
 \end{itemize}
 
 \textbf{Key Java Implementation Excerpt:}
-\begin{lstlisting}[style=javalist,caption={Fixed Four-Step Template Algorithm in \code{AnimalCareTemplate.java}}]
+\begin{lstlisting}[style=javalist,caption={Fixed Four-Step Template Algorithm with Protected Steps (\code{AnimalCareTemplate.java})}]
 public abstract class AnimalCareTemplate {
-    // Template method: fixed workflow executed in exact order.
+    // Template method: sole public entry point; fixed workflow executed in exact order.
     public final List<CareRecord> careForAnimal(Animal animal) {
         List<CareRecord> records = new ArrayList<>();
         recordStep(animal, records, examine(animal));
@@ -1415,10 +1504,10 @@ public abstract class AnimalCareTemplate {
         return records;
     }
 
-    public CareRecord examine(Animal animal)     { return new CareRecord("Vet check-up", 1); }
-    public abstract CareRecord provideTreatment(Animal animal);
-    public CareRecord provideFood(Animal animal) { return new CareRecord("Food", 1); }
-    public abstract CareRecord updateHealthStatus(Animal animal);
+    protected CareRecord examine(Animal animal)     { return new CareRecord("Vet check-up", 1); }
+    protected abstract CareRecord provideTreatment(Animal animal);
+    protected CareRecord provideFood(Animal animal) { return new CareRecord("Food", 1); }
+    protected abstract CareRecord updateHealthStatus(Animal animal);
 }
 \end{lstlisting}
 
@@ -1617,7 +1706,7 @@ done
 \section{Limitations and Future Work}
 \label{sec:limitations}
 
-While PawKind satisfies all 28 stakeholder requirements and demonstrates all twelve GoF design patterns in production code, an honest engineering review highlights six current limitations and clear paths for future improvement:
+While PawKind satisfies all 28 stakeholder requirements and demonstrates all twelve GoF design patterns in production code, an honest engineering review highlights five current limitations and clear paths for future improvement:
 
 \begin{enumerate}
   \item \textbf{Non-Atomic JSON Persistence:} \code{JsonDatabase.writeFile()} overwrites each target file directly via \code{Files.write(...)}. Although \code{WebServer}'s single-threaded executor prevents concurrent overlapping writes, an unexpected power loss or process crash mid-write could truncate a JSON file, and saving six files sequentially is not cross-file transactional.
@@ -1625,9 +1714,6 @@ While PawKind satisfies all 28 stakeholder requirements and demonstrates all twe
 
   \item \textbf{Unsalted SHA-256 Password Hashing:} \code{AuthenticationService.hash()} currently uses unsalted SHA-256. While it clears \code{char[]} buffers and uses constant-time comparison (\code{MessageDigest.isEqual}), unsalted fast hashes are vulnerable to rainbow-table and offline brute-force attacks~\cite{nist-owasp}.
   \emph{Future Work:} Replace SHA-256 with a per-user 16-byte random salt and a slow key-derivation function such as \code{PBKDF2WithHmacSHA256} (available in standard JDK \code{javax.crypto.SecretKeyFactory}) or Argon2id, migrating stored hashes transparently on login.
-
-  \item \textbf{Public Template Method Step Visibility:} In \code{AnimalCareTemplate} and its three subclasses (\code{DogCare}, \code{CatCare}, \code{GeneralCare}), the four primitive/hook methods (\code{examine}, \code{provideTreatment}, \code{provideFood}, \code{updateHealthStatus}) are currently declared \code{public}. External callers could theoretically invoke a single step directly instead of calling the \code{final} template method \code{careForAnimal(Animal)}.
-  \emph{Future Work:} Narrow all four step methods to \code{protected} in both code and UML diagrams so external packages can only execute the fixed 4-step workflow.
 
   \item \textbf{Volatile In-Memory Sessions and Transport Hardening:} \code{Sessions} stores active tokens in an in-memory map, so restarting the server logs out all users. Additionally, the local HTTP server does not yet enable TLS/HTTPS, \code{Secure}/\code{SameSite} cookie attributes, CSRF tokens, or login rate limiting.
   \emph{Future Work:} Persist session tokens with sliding expiration, deploy behind HTTPS with \code{Secure; HttpOnly; SameSite=Lax} cookies, and add CSRF tokens and brute-force throttling.
@@ -1670,7 +1756,6 @@ byte[] hash = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecre
     \midrule
     P1 & Password Hardening & \code{AuthenticationService} & Eliminates rainbow-table risk via per-user salted PBKDF2/Argon2id. \\
     P1 & Atomic Persistence & \code{JsonDatabase} & Prevents partial-file corruption during unexpected power loss or crashes. \\
-    P2 & Template Encapsulation & \code{AnimalCareTemplate} + 3 subclasses & Restricts step hooks to \code{protected}, strictly enforcing the fixed 4-step care order. \\
     P2 & Session \& Transport Security & \code{Sessions}, \code{WebServer}, \code{Ctx} & Persistent sessions across restarts, HTTPS TLS, \code{SameSite}/\code{Secure} cookies, CSRF guards. \\
     P3 & Competing Request Automation & \code{AdoptionService.approve()} & Optional automatic rejection + notification for remaining pending requests on adopted pets. \\
     P3 & Live Gateways \& E2E Tests & \code{NotificationStrategy}, \code{PetPortalAdapter}, \code{frontend/} & Real SMTP/SMS/portal integrations behind existing interfaces + Vitest/Playwright CI. \\
