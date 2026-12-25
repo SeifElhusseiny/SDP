@@ -158,36 +158,36 @@ demonstrate it in the running app** — handy for a viva or grading session.
 - `Subject` (`attach`, `detach`, `notifyObservers`) is implemented by `DonationCenter` (long-lived shelter subject for donation alerts) and `Event` (registered users); `Observer` (`update`) is implemented by every `User`.
 - `User.update()` delivers real-time alerts exclusively into the user's **In-app** inbox, cleanly separated from Strategy channel messages (`Email`, `SMS`, `Social media`).
 
-### 6 · State — `shelter/patterns/state/` ([docs](docs/patterns/state.md))
+### 6 · State — `shelter/patterns/state/`
 
 - Context: `AdoptionRequest` · State: `AdoptionState` · Concrete States: `PendingState`, `ApprovedState`, `RejectedState`, `CompletedState`.
 - Transitions (`Pending → Approved → Completed` or `Pending → Rejected`) are enforced inside the state classes themselves, eliminating status conditionals in `AdoptionService`. Saved status text is restored via `AdoptionStates.fromName()`.
 
-### 7 · Iterator — `shelter/patterns/iterator/` ([docs](docs/patterns/iterator.md))
+### 7 · Iterator — `shelter/patterns/iterator/`
 
 - Aggregate: `AnimalAggregate` / `AnimalCollection` (encapsulates a private `Animal[]`) · Iterator: `AnimalIterator` · Concrete Iterators: `AllAnimalsIterator` and `AvailableAnimalsIterator`.
 - Used in `ReportService`, `AnimalService`, and `CommunicationService` to traverse all or only available animals uniformly without exposing storage details.
 
-### 8 · Facade — `shelter/patterns/facade/` ([docs](docs/patterns/facade.md))
+### 8 · Facade — `shelter/patterns/facade/`
 
 - `DonationFacade.donate()` hides the multi-step donation subsystem (`PaymentProcessor`, `ShelterModel`, `Donation`, `DonationCenter`, `NotificationService`, `JsonDatabase`) behind one call used by `DonationService`.
 
-### 9 · Protection Proxy — `shelter/patterns/proxy/` ([docs](docs/patterns/proxy.md))
+### 9 · Protection Proxy — `shelter/patterns/proxy/`
 
 - Subject: `AnimalRecord` · RealSubject: `Animal` · Proxy: `ProtectiveAnimalProxy`.
 - `AnimalService.update()` interacts through `ProtectiveAnimalProxy`: Admins may update all fields, Volunteers may update only `healthStatus` and `needs`, and Adopters/Donors are denied (`SecurityException` → HTTP `403`).
 
-### 10 · Template Method — `shelter/patterns/template/` ([docs](docs/patterns/template-method.md))
+### 10 · Template Method — `shelter/patterns/template/`
 
 - AbstractClass: `AnimalCareTemplate` locks the 4-step workflow (`examine` → `provideTreatment` → `provideFood` → `updateHealthStatus`) in `public final careForAnimal(Animal)`; the four steps are `protected`, so only the template method can run them.
 - ConcreteClasses: `DogCare`, `CatCare`, `GeneralCare`. Exposed via `POST /api/animals/{id}/care-routine` for Admins and Volunteers.
 
-### 11 · Command — `shelter/patterns/command/` ([docs](docs/patterns/command.md))
+### 11 · Command — `shelter/patterns/command/`
 
 - Command: `AdminCommand` · ConcreteCommands: `AddLookupValueCommand`, `RenameLookupValueCommand`, `RemoveLookupValueCommand` · Receiver: `LookupTable` · Invoker: `AdminInvoker`.
 - Powers `LookupService` edits with in-memory history (`GET /api/lookups/history`) and undo (`POST /api/lookups/undo`).
 
-### 12 · Adapter — `shelter/patterns/adapter/` ([docs](docs/patterns/adapter.md))
+### 12 · Adapter — `shelter/patterns/adapter/`
 
 - Target: `AnimalListingPublisher` · Adapter: `PetPortalAdapter` · Adaptee: `PetPortalApi` · Client: `CommunicationService`.
 - Adapts shelter `Animal` records into external listing calls (`uploadListing(title, description, tags)`) when publishing available animals via `POST /api/communication/available-animals`.
@@ -500,7 +500,7 @@ frontend/
                              volunteer/ (3)      shared/ (Profile, Notifications)
 
 data/                        JSON persistence (created on first run)
-docs/                        RUN_STEPS.md · implementation-plan.md · screenshots/ · task document
+docs/                        report/ · diagram/ · RUN_STEPS.md · screenshots/ · task document
 ```
 
 ## 🤝 Team Workflow & Git
@@ -517,10 +517,10 @@ docs/                        RUN_STEPS.md · implementation-plan.md · screensho
 
 ## 📚 Documentation
 
+- [`docs/report/report.pdf`](docs/report/report.pdf) — full 50-page LaTeX technical project report (`docs/report/report.tex` + dedicated UML 2.5 figures)
 - [`docs/diagram/all-patterns-diagram.pdf`](docs/diagram/all-patterns-diagram.pdf) — single-page unified UML class diagram combining all 12 GoF design patterns, MVC, and core model classes (`all-patterns-diagram.drawio`)
 - [`docs/diagram/class-diagram.pdf`](docs/diagram/class-diagram.pdf) — 4-page breakdown UML class diagram (core + all 12 design patterns + MVC; editable `.drawio` sources in `docs/diagram/`)
 - [`docs/RUN_STEPS.md`](docs/RUN_STEPS.md) — quick-start run guide + troubleshooting table
-- [`docs/implementation-plan.md`](docs/implementation-plan.md) — historical checklist of the Swing phase
 - [`docs/Major Task SP 2026.docx`](docs/Major%20Task%20SP%202026.docx) — the course task description
 
 ---
