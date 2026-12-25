@@ -50,8 +50,14 @@ public class AdoptionRequest {
     public AdoptionPackage getAdoptionPackage() { return adoptionPackage; }
     public String getStatus() { return state.getName(); }
     public List<String> getAddOns() { return new ArrayList<>(addOns); }
-    // Used when loading from JSON: the saved text is turned back into its state.
-    public void setStatus(String status) { this.state = AdoptionStates.fromName(status); }
+    // Used only when loading from JSON: restores saved status at construction time
+    // without exposing a mutable public status setter that could bypass State transitions.
+    public static AdoptionRequest restore(int id, Adopter adopter, Animal animal,
+            List<String> addOns, String savedStatus) {
+        AdoptionRequest request = new AdoptionRequest(id, adopter, animal, addOns);
+        request.state = AdoptionStates.fromName(savedStatus);
+        return request;
+    }
 
     @Override
     public String toString() {

@@ -16,7 +16,7 @@ public class VolunteerUserFactory extends AbstractUserFactory {
     }
 
     @Override
-    public User createUserInstance(int id, String name, String email, String phone, List<String> channels) {
+    protected User createUserInstance(int id, String name, String email, String phone, List<String> channels) {
         return new Volunteer(id, name, email, phone, channels);
     }
 }

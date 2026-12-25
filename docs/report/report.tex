@@ -202,6 +202,9 @@
       \bottomrule
     \end{tabular}}
 
+    \vspace{0.75cm}
+    {\small\color{MutedText}\textbf{GitHub Repository:}\ \href{https://github.com/SeifElhusseiny/SDP}{\texttt{\color{Accent}https://github.com/SeifElhusseiny/SDP}}}
+
     \vfill
     {\normalsize\color{MutedText} Submitted To:}\ {\normalsize\bfseries\color{Primary} Dr.~Raghda Essam}\\[0.25cm]
     {\color{Primary}\bfseries Spring 2026}\\[0.3cm]
@@ -222,6 +225,8 @@ Non-profit animal shelters coordinate multiple tightly coupled workflows---rescu
 This report presents the design and implementation of the \textbf{PawKind Animal Shelter Management System}, a full-stack web application built for \textbf{CSE336 (Software Design Patterns)}. The backend is engineered in plain \textbf{Java 17+} using the JDK's built-in \code{HttpServer} and a custom zero-dependency JSON persistence layer, while the frontend is built as a modern single-page application in \textbf{React 19}, \textbf{Tailwind CSS 4}, \textbf{Vite 7}, and \textbf{Recharts}. To achieve modularity, extensibility, and strict separation of concerns, the system enforces a four-layer \textbf{Model--View--Controller (MVC)} architecture and integrates \textbf{twelve Gang-of-Four (GoF) design patterns} working together in production code: \emph{Singleton, Factory Method (with Dependency Injection), Strategy, Decorator, Observer, State, Iterator, Facade, Protection Proxy, Template Method, Command}, and \emph{Adapter}.
 
 The report documents the project motivation, user-collected requirements (R1--R28), technology stack and user interface, overall system design, functional modules, and an in-depth analysis of each design pattern---covering its definition, architectural importance, concrete application in PawKind, and a dedicated strict \textbf{UML 2.5} class diagram detailing all participating classes and inter-class relationships~\cite{gof1994,omg-uml251}. It concludes with automated verification results across seven Java test suites, an honest evaluation of current limitations and future work, and technical references.
+
+\textbf{Source Code \& Diagrams:} The complete source code, automated test suites, editable UML 2.5 diagrams, and documentation are publicly available on GitHub at \href{https://github.com/SeifElhusseiny/SDP}{\texttt{\color{Accent}https://github.com/SeifElhusseiny/SDP}}.
 
 \clearpage
 {\small\setlength{\parskip}{0.4pt}\tableofcontents}
@@ -1072,7 +1077,7 @@ public abstract class AbstractUserFactory {
         return user;
     }
 
-    public abstract User createUserInstance(int id, String name, String email,
+    protected abstract User createUserInstance(int id, String name, String email,
             String phone, List<String> channels);
 }
 \end{lstlisting}
@@ -1271,7 +1276,7 @@ An adoption request has strict lifecycle rules: only a \emph{Pending} request ca
 \begin{itemize}
   \item \textbf{Aggregation (\code{state}, \code{1} $\rightarrow$ \code{1}):} \code{AdoptionRequest} holds its current \code{AdoptionState} and updates it via \code{setState(AdoptionState)}.
   \item \textbf{Interface Realization:} \code{PendingState}, \code{ApprovedState}, \code{RejectedState}, and \code{CompletedState} realize \code{AdoptionState}.
-  \item \textbf{Dependencies (\code{«use»} / \code{«create»}):} \code{AdoptionRequest.setStatus(String)} uses \code{AdoptionStates}, which instantiates (\code{«create»}) the matching \code{AdoptionState} implementation.
+  \item \textbf{Dependencies (\code{«use»} / \code{«create»}):} \code{AdoptionRequest.restore(...)} uses \code{AdoptionStates}, which instantiates (\code{«create»}) the matching \code{AdoptionState} implementation when reloading saved requests from \code{adoptions.json}.
 \end{itemize}
 
 \textbf{Key Java Implementation Excerpt:}

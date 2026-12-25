@@ -16,7 +16,7 @@ public class AdopterUserFactory extends AbstractUserFactory {
     }
 
     @Override
-    public User createUserInstance(int id, String name, String email, String phone, List<String> channels) {
+    protected User createUserInstance(int id, String name, String email, String phone, List<String> channels) {
         return new Adopter(id, name, email, phone, channels);
     }
 }

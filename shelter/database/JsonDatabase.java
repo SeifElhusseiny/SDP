@@ -192,10 +192,9 @@ public class JsonDatabase {
             User adopter = model.getUser(number(map, "adopterId"));
             Animal animal = model.getAnimal(number(map, "animalId"));
             if (adopter instanceof Adopter && animal != null) {
-                // DECORATOR: the package is rebuilt from the saved add-on names.
-                AdoptionRequest request = new AdoptionRequest(number(map, "id"), (Adopter) adopter, animal,
-                        textList(map, "addOns"));
-                request.setStatus(text(map, "status"));
+                // DECORATOR & STATE: rebuild the package from saved add-on names and restore saved status.
+                AdoptionRequest request = AdoptionRequest.restore(number(map, "id"), (Adopter) adopter, animal,
+                        textList(map, "addOns"), text(map, "status"));
                 model.addAdoption(request);
             }
         }

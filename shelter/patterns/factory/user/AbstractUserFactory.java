@@ -23,7 +23,7 @@ public abstract class AbstractUserFactory {
         return user;
     }
 
-    public abstract User createUserInstance(int id, String name, String email, String phone,
+    protected abstract User createUserInstance(int id, String name, String email, String phone,
             List<String> channels);
 
     @Override
